@@ -1,0 +1,141 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 215 40% 97%;
+    --foreground: 220 15% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 15% 16%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 15% 16%;
+    --primary: 214 89% 56%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 215 73% 94%;
+    --secondary-foreground: 214 80% 26%;
+    --muted: 215 20% 65%;
+    --muted-foreground: 215 15% 38%;
+    --accent: 214 89% 56%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 3 83% 54%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 215 32% 88%;
+    --input: 215 32% 88%;
+    --ring: 214 89% 56%;
+    --radius: 0.75rem;
+
+    --console-surface: #f6f8fc;
+    --console-ink: #202124;
+    --console-muted: #5f6368;
+    --console-stroke: #dfe3eb;
+    --console-tint: #eef2fb;
+    --console-pill: #e8f0fe;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 94.9%;
+    --console-surface: #050b18;
+    --console-ink: #f1f5f9;
+    --console-muted: #94a3b8;
+    --console-stroke: #1f2937;
+    --console-tint: #0f172a;
+    --console-pill: #1d4ed8;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-console-surface text-console-ink antialiased;
+  }
+}
+
+.bg-console-surface {
+  background-color: var(--console-surface);
+}
+.text-console-ink {
+  color: var(--console-ink);
+}
+.text-console-muted {
+  color: var(--console-muted);
+}
+.border-console-stroke {
+  border-color: var(--console-stroke);
+}
+.bg-console-tint {
+  background-color: var(--console-tint);
+}
+.bg-console-pill {
+  background-color: var(--console-pill);
+}
+.text-console-pill {
+  color: #174ea6;
+}
+
+@layer utilities {
+  @keyframes splash-blob {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    33% {
+      transform: translate3d(12%, -8%, 0) scale(1.05);
+    }
+    66% {
+      transform: translate3d(-10%, 6%, 0) scale(0.95);
+    }
+  }
+
+  @keyframes splash-progress {
+    0% {
+      transform: translateX(-60%);
+    }
+    100% {
+      transform: translateX(220%);
+    }
+  }
+
+  @keyframes splash-glow {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 0.6;
+    }
+  }
+
+  .animate-splash-blob {
+    animation: splash-blob 18s ease-in-out infinite;
+  }
+
+  .animate-splash-progress {
+    animation: splash-progress 1.8s ease-in-out infinite;
+  }
+
+  .animate-splash-glow {
+    animation: splash-glow 3.6s ease-in-out infinite;
+  }
+}
+
