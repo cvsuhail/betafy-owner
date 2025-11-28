@@ -36,8 +36,8 @@ export default function PaymentPage() {
         if (g.id === gigId) {
           return {
             ...g,
-            paymentStatus: 'completed',
-            status: 'active',
+            paymentStatus: 'completed' as const,
+            status: 'active' as const,
           };
         }
         return g;
@@ -136,7 +136,7 @@ export default function PaymentPage() {
                 <div>
                   <h4 className="font-semibold text-console-ink">Demo payment</h4>
                   <p className="text-sm text-console-muted">
-                    This is a sandbox workflow. Select "Pay now" to simulate a successful payment and unlock the gig.
+                    This is a sandbox workflow. Select &quot;Pay now&quot; to simulate a successful payment and unlock the gig.
                   </p>
                 </div>
               </div>

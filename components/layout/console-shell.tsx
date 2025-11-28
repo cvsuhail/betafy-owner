@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Bell, HelpCircle, Menu, Settings, ChevronRight } from 'lucide-react';
-import { CSSProperties, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/components/auth-provider';
@@ -53,7 +53,7 @@ type ConsoleShellProps = {
   activePath?: string;
 };
 
-export function ConsoleShell({ children, title, subtitle, actions, activePath }: ConsoleShellProps) {
+function ConsoleShellContent({ children, title, subtitle, actions, activePath }: ConsoleShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -676,6 +676,14 @@ function NavGroup({ group, currentPath, onNavigate }: NavGroupProps) {
         })}
       </div>
     </div>
+  );
+}
+
+export function ConsoleShell(props: ConsoleShellProps) {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ConsoleShellContent {...props} />
+    </Suspense>
   );
 }
 

@@ -453,7 +453,7 @@ export default function GigDetailPage() {
                           </div>
                         ) : (
                           <div className="rounded-2xl border border-dashed border-console-stroke py-10 text-center text-console-muted">
-                            Testing hasn't started yet. Start testing to see daily usage.
+                            Testing hasn&apos;t started yet. Start testing to see daily usage.
                           </div>
                         )}
                       </CardContent>
