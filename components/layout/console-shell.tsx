@@ -2,7 +2,17 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Bell, HelpCircle, Menu, Settings, ChevronRight } from 'lucide-react';
+import {
+  Bell,
+  HelpCircle,
+  Menu,
+  Settings,
+  ChevronRight,
+  LayoutDashboard,
+  CreditCard,
+  History,
+  Users,
+} from 'lucide-react';
 import { CSSProperties, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -16,6 +26,8 @@ type NavItem = {
   label: string;
   href: string;
   description?: string;
+  meta?: string;
+  icon?: React.ComponentType<{ className?: string }>;
 };
 
 type PreferenceKey = 'allowSignups' | 'weeklyDigest' | 'autoInvite';
@@ -32,15 +44,39 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Overview',
     items: [
-      { label: 'Dashboard', href: '/dashboard', description: 'Quality summary' },
-      { label: 'Create gig', href: '/gigs/create', description: 'Set up new testing' },
+      {
+        label: 'Dashboard',
+        href: '/dashboard',
+        description: 'Quality summary',
+        meta: 'Live QA signals · 12 active gigs',
+        icon: LayoutDashboard,
+      },
     ],
   },
   {
     title: 'Lifecycle',
     items: [
-      { label: 'Billing demo', href: '/gigs/create?view=billing', description: 'Payment simulation' },
-      { label: 'Login', href: '/login', description: 'Switch accounts' },
+      {
+        label: 'Gig history',
+        href: '/dashboard/gig-history',
+        description: 'All past and active gigs',
+        meta: 'Status, progress & compliance notes',
+        icon: History,
+      },
+      {
+        label: 'Payment history',
+        href: '/dashboard/payment-history',
+        description: 'Owner payouts & refunds',
+        meta: 'Per-gig amounts, status & dates',
+        icon: CreditCard,
+      },
+      {
+        label: 'Testers',
+        href: '/dashboard/testers',
+        description: 'Ranking & behaviour signals',
+        meta: 'Usage streaks, ratings & cheating flags',
+        icon: Users,
+      },
     ],
   },
 ];
@@ -565,7 +601,10 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
         <div className="mx-auto w-full max-w-[1500px] px-4 sm:px-6">
           <div className="flex gap-3 overflow-x-auto pb-1">
             {flattenedNav.map(item => {
-              const isActive = currentPath?.startsWith(item.baseHref);
+              const isRootDashboard = item.baseHref === '/dashboard';
+              const isActive = isRootDashboard
+                ? currentPath === item.baseHref
+                : currentPath?.startsWith(item.baseHref);
               return (
                 <Link
                   key={item.label}
@@ -652,25 +691,64 @@ type NavGroupProps = {
 function NavGroup({ group, currentPath, onNavigate }: NavGroupProps) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-console-muted">{group.title}</p>
-      <div className="mt-3 space-y-1">
+      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-console-muted">
+        {group.title}
+      </p>
+      <div className="mt-3 space-y-1.5">
         {group.items.map(item => {
           const baseHref = item.href.split('?')[0];
-          const isActive = currentPath?.startsWith(baseHref);
+          const isRootDashboard = baseHref === '/dashboard';
+          const isActive = isRootDashboard
+            ? currentPath === baseHref
+            : currentPath?.startsWith(baseHref);
+          const Icon = item.icon;
           return (
             <Link
               key={item.label}
               href={item.href}
               onClick={onNavigate}
               className={cn(
-                'block rounded-2xl border border-transparent p-3 text-sm transition-colors',
+                'group relative block overflow-hidden rounded-2xl border p-3 text-sm transition-all',
                 isActive
-                  ? 'border-[rgba(26,115,232,0.3)] bg-[rgba(26,115,232,0.08)] text-[#1a73e8] shadow-[0_8px_24px_rgba(26,115,232,0.12)]'
-                  : 'text-console-muted hover:border-console-stroke hover:bg-console-tint'
+                  ? 'border-[rgba(26,115,232,0.35)] bg-[rgba(26,115,232,0.08)] text-[#1a73e8] shadow-[0_18px_45px_rgba(26,115,232,0.16)]'
+                  : 'border-transparent bg-white/60 text-console-muted shadow-[0_10px_30px_rgba(148,163,184,0.12)] hover:border-console-stroke/70 hover:bg-console-tint'
               )}
             >
-              <p className="font-medium">{item.label}</p>
-              {item.description && <p className="text-xs text-console-muted">{item.description}</p>}
+              <div className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[rgba(26,115,232,0.08)] via-transparent to-[rgba(124,58,237,0.05)]" />
+              </div>
+              <div className="relative flex items-start gap-3">
+                {Icon && (
+                  <div
+                    className={cn(
+                      'mt-0.5 flex h-8 w-8 items-center justify-center rounded-2xl border text-xs transition-colors',
+                      isActive
+                        ? 'border-[rgba(26,115,232,0.4)] bg-[#1a73e8]/10 text-[#1a73e8]'
+                        : 'border-console-stroke/70 bg-console-tint text-console-muted group-hover:border-[rgba(26,115,232,0.4)] group-hover:text-[#1a73e8]'
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                )}
+                <div className="space-y-0.5">
+                  <p
+                    className={cn(
+                      'font-medium',
+                      isActive ? 'text-[#1a73e8]' : 'text-console-ink'
+                    )}
+                  >
+                    {item.label}
+                  </p>
+                  {item.description && (
+                    <p className="text-xs text-console-muted">{item.description}</p>
+                  )}
+                  {item.meta && (
+                    <p className="text-[11px] font-medium text-[#1a73e8]">
+                      {item.meta}
+                    </p>
+                  )}
+                </div>
+              </div>
             </Link>
           );
         })}

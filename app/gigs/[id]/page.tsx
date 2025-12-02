@@ -22,129 +22,178 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Gig, Tester, loadGigs, saveGigs } from '@/lib/data';
+import { getGigById, updateGig } from '@/lib/firestore';
 
 export default function GigDetailPage() {
   const router = useRouter();
   const params = useParams();
   const gigId = params.id as string;
-  const [gig, setGig] = useState<Gig | null>(null);
+  const [gig, setGig] = useState<any | null>(null);
   const [testerEmail, setTesterEmail] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  // Helpers to support both old (local mock) and new (Firestore) gig structures
+  const getGigStatus = (g: any) => g?.gigStatus || g?.status || 'draft';
+  const getGigTitle = (g: any) => g?.gigName || g?.title || 'Untitled gig';
+  const getGigDescription = (g: any) => g?.gigDescription || g?.description || '';
+  const getCurrentTesters = (g: any) => g?.assignedTestersCount ?? g?.currentTesters ?? 0;
+  const getRequiredTesters = (g: any) => g?.requiredTestersNumber ?? g?.requiredTesters ?? 0;
+  const getPaymentStatus = (g: any) => g?.paymentStatus || 'pending';
+  const getCreatedDate = (g: any) => g?.createdDate || g?.createdAt || new Date().toISOString();
+  const getCurrentDay = (g: any): number | undefined => {
+    if (typeof g?.currentDay === 'number') return g.currentDay;
+    if (typeof g?.gigProgress === 'number') {
+      const day = Math.round(g.gigProgress * 14);
+      return day > 0 ? day : undefined;
+    }
+    return undefined;
+  };
+  const getTesters = (g: any): any[] => {
+    if (!g || !g.testers) return [];
+    if (Array.isArray(g.testers)) return g.testers;
+    if (typeof g.testers === 'object') {
+      return Object.values(g.testers);
+    }
+    return [];
+  };
+
+  const STATUS_META: Record<
+    string,
+    { variant: ComponentProps<typeof Badge>['variant']; label: string }
+  > = {
+    draft: { variant: 'outline', label: 'Draft' },
+    inactive: { variant: 'outline', label: 'Inactive' },
+    active: { variant: 'secondary', label: 'Recruiting' },
+    ready_to_test: { variant: 'warning', label: 'Ready to test' },
+    testing_started: { variant: 'success', label: 'Testing' },
+    running: { variant: 'success', label: 'Running' },
+    completed: { variant: 'neutral', label: 'Completed' },
+    cancelled: { variant: 'outline', label: 'Cancelled' },
+  };
 
   useEffect(() => {
-    const gigs = loadGigs();
-    const foundGig = gigs.find(g => g.id === gigId);
-    if (!foundGig) {
-      router.push('/dashboard');
-      return;
-    }
-    setGig(foundGig);
+    const load = async () => {
+      try {
+        const foundGig = await getGigById(gigId);
+        if (!foundGig) {
+          router.push('/dashboard');
+          return;
+        }
+        setGig(foundGig);
+      } catch (error) {
+        console.error('Error loading gig detail:', error);
+        router.push('/dashboard');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
   }, [gigId, router]);
 
   const handleCopyLink = () => {
-    if (gig) {
+    if (gig?.invitationLink) {
       navigator.clipboard.writeText(gig.invitationLink);
       alert('Invitation link copied!');
+    } else {
+      alert('Invitation link is not available yet.');
+    }
+  };
+
+  const persistGig = async (updated: any) => {
+    setGig(updated);
+    try {
+      await updateGig(gigId, {
+        testers: updated.testers,
+        assignedTestersCount: getCurrentTesters(updated),
+        currentTesters: getCurrentTesters(updated),
+        gigStatus: getGigStatus(updated),
+        status: updated.status, // keep old field if present
+      });
+    } catch (error) {
+      console.error('Error updating gig testers:', error);
     }
   };
 
   const handleAddTester = () => {
     if (!gig || !testerEmail) return;
-    if (gig.currentTesters >= gig.requiredTesters) {
+    const currentTesters = getCurrentTesters(gig);
+    const requiredTesters = getRequiredTesters(gig);
+
+    if (currentTesters >= requiredTesters && requiredTesters > 0) {
       alert('Maximum testers reached');
       return;
     }
-    if (gig.testers.some(t => t.email === testerEmail)) {
+    const testers = getTesters(gig);
+    if (testers.some((t: any) => t.email === testerEmail)) {
       alert('Tester with this email already exists');
       return;
     }
 
-    const gigs = loadGigs();
-    const updatedGigs = gigs.map(g => {
-      if (g.id === gigId) {
-        const newTester: Tester = {
-          id: `t${Date.now()}`,
-          email: testerEmail,
-          status: 'pending',
-          appOpened: false,
-          dailyUsage: [],
-        };
-        const updatedTesters = [...g.testers, newTester];
-        const newCurrentTesters = updatedTesters.length;
-        let newStatus = g.status;
+    const newTester = {
+      id: `t${Date.now()}`,
+      email: testerEmail,
+      status: 'pending',
+      appOpened: false,
+      dailyUsage: [],
+    };
 
-        if (newCurrentTesters >= g.requiredTesters && g.status === 'active') {
-          newStatus = 'ready_to_test';
-        }
+    const updatedTesters = [...testers, newTester];
+    const newCurrentTesters = updatedTesters.length;
+    let newStatus = getGigStatus(gig);
 
-        return {
-          ...g,
-          testers: updatedTesters,
-          currentTesters: newCurrentTesters,
-          status: newStatus,
-        };
-      }
-      return g;
-    });
-    saveGigs(updatedGigs);
-    setGig(updatedGigs.find(g => g.id === gigId) || null);
+    if (newCurrentTesters >= requiredTesters && newStatus === 'active') {
+      newStatus = 'ready_to_test';
+    }
+
+    const updatedGig = {
+      ...gig,
+      testers: updatedTesters,
+      currentTesters: newCurrentTesters,
+      assignedTestersCount: newCurrentTesters,
+      status: gig.status ?? newStatus,
+      gigStatus: newStatus,
+    };
+
+    void persistGig(updatedGig);
     setTesterEmail('');
   };
 
   const handleAcceptTester = (testerId: string) => {
     if (!gig) return;
-    const gigs = loadGigs();
-    const updatedGigs = gigs.map(g => {
-      if (g.id === gigId) {
-        const updatedTesters = g.testers.map(t =>
-          t.id === testerId ? { ...t, status: 'accepted' as const } : t
-        );
-        return { ...g, testers: updatedTesters };
-      }
-      return g;
-    });
-    saveGigs(updatedGigs);
-    setGig(updatedGigs.find(g => g.id === gigId) || null);
+    const testers = getTesters(gig).map((t: any) =>
+      t.id === testerId ? { ...t, status: 'accepted' as const } : t
+    );
+    const updatedGig = { ...gig, testers };
+    void persistGig(updatedGig);
   };
 
   const handleMarkAppOpened = (testerId: string) => {
     if (!gig) return;
-    const gigs = loadGigs();
-    const updatedGigs = gigs.map(g => {
-      if (g.id === gigId) {
-        const updatedTesters = g.testers.map(t =>
-          t.id === testerId ? { ...t, appOpened: true } : t
-        );
-        return { ...g, testers: updatedTesters };
-      }
-      return g;
-    });
-    saveGigs(updatedGigs);
-    setGig(updatedGigs.find(g => g.id === gigId) || null);
+    const testers = getTesters(gig).map((t: any) =>
+      t.id === testerId ? { ...t, appOpened: true } : t
+    );
+    const updatedGig = { ...gig, testers };
+    void persistGig(updatedGig);
   };
 
   const handleRejectTester = (testerId: string) => {
     if (!gig) return;
-    const gigs = loadGigs();
-    const updatedGigs = gigs.map(g => {
-      if (g.id === gigId) {
-        const updatedTesters = g.testers.filter(t => t.id !== testerId);
-        return {
-          ...g,
-          testers: updatedTesters,
-          currentTesters: updatedTesters.length,
-        };
-      }
-      return g;
-    });
-    saveGigs(updatedGigs);
-    setGig(updatedGigs.find(g => g.id === gigId) || null);
+    const updatedTesters = getTesters(gig).filter((t: any) => t.id !== testerId);
+    const updatedGig = {
+      ...gig,
+      testers: updatedTesters,
+      currentTesters: updatedTesters.length,
+      assignedTestersCount: updatedTesters.length,
+    };
+    void persistGig(updatedGig);
   };
 
   const handleStartTesting = () => {
     if (!gig) return;
-    const allAccepted = gig.testers.every(t => t.status === 'accepted');
-    const allOpened = gig.testers.every(t => t.appOpened);
+    const testers = getTesters(gig);
+    const allAccepted = testers.length > 0 && testers.every(t => t.status === 'accepted');
+    const allOpened = testers.length > 0 && testers.every(t => t.appOpened);
 
     if (!allAccepted) {
       alert('All testers must be accepted first');
@@ -155,49 +204,55 @@ export default function GigDetailPage() {
       return;
     }
 
-    const gigs = loadGigs();
-    const updatedGigs = gigs.map(g => {
-      if (g.id === gigId) {
-        return {
-          ...g,
-          status: 'testing_started' as const,
-          startDate: new Date().toISOString(),
-          currentDay: 1,
-        };
-      }
-      return g;
-    });
-    saveGigs(updatedGigs);
-    setGig(updatedGigs.find(g => g.id === gigId) || null);
+    const updatedGig = {
+      ...gig,
+      status: 'testing_started' as const,
+      gigStatus: 'running' as const,
+      startDate: new Date().toISOString(),
+      currentDay: 1,
+      gigProgress: 1 / 14,
+    };
+    void persistGig(updatedGig);
   };
 
-  const getStatusBadge = (status: Gig['status']) => {
-    const variants: Record<
-      Gig['status'],
-      { variant: ComponentProps<typeof Badge>['variant']; label: string }
-    > = {
-      inactive: { variant: 'outline', label: 'Inactive' },
-      active: { variant: 'secondary', label: 'Recruiting' },
-      ready_to_test: { variant: 'warning', label: 'Ready to test' },
-      testing_started: { variant: 'success', label: 'Testing' },
-      completed: { variant: 'neutral', label: 'Completed' },
-    };
-    const config = variants[status];
+  const getStatusBadge = (statusRaw: string) => {
+    const status = statusRaw || 'draft';
+    const config =
+      STATUS_META[status] ||
+      ({
+        variant: 'outline',
+        label: status,
+      } as { variant: ComponentProps<typeof Badge>['variant']; label: string });
     return <Badge variant={config.variant}>{config.label}</Badge>;
   };
 
-  if (!gig) {
-    return null;
+  if (loading || !gig) {
+    return (
+      <ConsoleShell title="Gig detail" subtitle="Loading..." activePath="/dashboard">
+        <div className="flex items-center justify-center p-8">
+          <p className="text-console-muted">Loading gig...</p>
+        </div>
+      </ConsoleShell>
+    );
   }
 
-  const testerProgress = (gig.currentTesters / gig.requiredTesters) * 100;
-  const allTestersAccepted = gig.testers.length > 0 && gig.testers.every(t => t.status === 'accepted');
-  const allTestersOpened = gig.testers.length > 0 && gig.testers.every(t => t.appOpened);
-  const canStartTesting = gig.status === 'ready_to_test' && allTestersAccepted && allTestersOpened;
+  const status = getGigStatus(gig);
+  const testers = getTesters(gig);
+  const currentTesters = getCurrentTesters(gig);
+  const requiredTesters = getRequiredTesters(gig);
+  const testerProgress =
+    requiredTesters > 0 ? (currentTesters / requiredTesters) * 100 : 0;
+  const allTestersAccepted =
+    testers.length > 0 && testers.every((t: any) => t.status === 'accepted');
+  const allTestersOpened =
+    testers.length > 0 && testers.every((t: any) => t.appOpened);
+  const canStartTesting =
+    status === 'ready_to_test' && allTestersAccepted && allTestersOpened;
+  const currentDay = getCurrentDay(gig);
 
   return (
     <ConsoleShell
-      title={gig.title}
+      title={getGigTitle(gig)}
       subtitle="Gig detail"
       activePath="/dashboard"
       actions={
@@ -220,30 +275,43 @@ export default function GigDetailPage() {
           <CardHeader>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <CardTitle className="text-2xl text-console-ink">{gig.title}</CardTitle>
+                <CardTitle className="text-2xl text-console-ink">{getGigTitle(gig)}</CardTitle>
                 <CardDescription className="text-base text-console-muted">
-                  {gig.description}
+                  {getGigDescription(gig)}
                 </CardDescription>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {gig.techStack.map(tech => (
-                    <Badge key={tech} variant="secondary">
-                      {tech}
-                    </Badge>
-                  ))}
+                  {Array.isArray(gig.techStack) ? (
+                    gig.techStack.map((tech: string) => (
+                      <Badge key={tech} variant="secondary">
+                        {tech}
+                      </Badge>
+                    ))
+                  ) : gig.techStack ? (
+                    <Badge variant="secondary">{gig.techStack}</Badge>
+                  ) : null}
                 </div>
               </div>
-              {getStatusBadge(gig.status)}
+              {getStatusBadge(status)}
             </div>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <SummaryMetric label="Testers" value={`${gig.currentTesters}/${gig.requiredTesters}`} />
-              <SummaryMetric label="Payment" value={`$${gig.paymentAmount}`} />
+              <SummaryMetric
+                label="Testers"
+                value={`${currentTesters}/${requiredTesters || '—'}`}
+              />
+              <SummaryMetric
+                label="Payment"
+                value={`$${gig.gigAmount ?? gig.paymentAmount ?? 0}`}
+              />
               <SummaryMetric
                 label="Current day"
-                value={gig.currentDay ? `Day ${gig.currentDay}/14` : 'Not started'}
+                value={currentDay ? `Day ${currentDay}/14` : 'Not started'}
               />
-              <SummaryMetric label="Created" value={format(new Date(gig.createdAt), 'MMM dd, yyyy')} />
+              <SummaryMetric
+                label="Created"
+                value={format(new Date(getCreatedDate(gig)), 'MMM dd, yyyy')}
+              />
             </div>
           </CardContent>
         </Card>
@@ -270,12 +338,12 @@ export default function GigDetailPage() {
                       <CardHeader>
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div>
-                            <CardTitle>Testers ({gig.testers.length})</CardTitle>
+                            <CardTitle>Testers ({testers.length})</CardTitle>
                             <CardDescription>
                               Monitor approvals before starting the 14-day cycle
                             </CardDescription>
                           </div>
-                          {(gig.status === 'active' || gig.status === 'ready_to_test') && (
+                          {(status === 'active' || status === 'ready_to_test') && (
                             <Dialog>
                               <DialogTrigger asChild>
                                 <Button size="sm" variant="secondary">
@@ -310,18 +378,18 @@ export default function GigDetailPage() {
                         <div className="mt-4">
                           <Progress value={testerProgress} className="h-2" />
                           <p className="mt-2 text-sm text-console-muted">
-                            {gig.currentTesters} of {gig.requiredTesters} testers joined
+                            {currentTesters} of {requiredTesters || '—'} testers joined
                           </p>
                         </div>
                       </CardHeader>
                       <CardContent>
-                        {gig.testers.length === 0 ? (
+                        {testers.length === 0 ? (
                           <div className="rounded-2xl border border-dashed border-console-stroke py-8 text-center text-console-muted">
                             No testers joined yet. Share the invitation link to get started.
                           </div>
                         ) : (
                           <div className="space-y-3">
-                            {gig.testers.map(tester => (
+                            {testers.map((tester: any) => (
                               <div
                                 key={tester.id}
                                 className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-console-stroke p-4"
@@ -335,14 +403,19 @@ export default function GigDetailPage() {
                                     {tester.status === 'pending' && (
                                       <Badge variant="warning">Pending</Badge>
                                     )}
-                                    {tester.appOpened && <Badge variant="secondary">App opened</Badge>}
+                                    {tester.appOpened && (
+                                      <Badge variant="secondary">App opened</Badge>
+                                    )}
                                   </div>
-                                  {gig.status === 'testing_started' && tester.dailyUsage && (
+                                  {status === 'testing_started' &&
+                                    tester.dailyUsage && (
                                     <p className="text-sm text-console-muted">
                                       Today:{' '}
-                                      {tester.dailyUsage.find(d => d.day === gig.currentDay)?.opened
-                                        ? 'Active'
-                                        : 'Not active'}
+                                        {tester.dailyUsage.find(
+                                          (d: any) => d.day === currentDay
+                                        )?.opened
+                                          ? 'Active'
+                                          : 'Not active'}
                                     </p>
                                   )}
                                 </div>
@@ -395,13 +468,13 @@ export default function GigDetailPage() {
                         </CardDescription>
                       </CardHeader>
                       <CardContent>
-                        {gig.status === 'testing_started' && gig.currentDay ? (
+                        {status === 'testing_started' && currentDay ? (
                           <div className="space-y-4">
                             {Array.from({ length: 14 }, (_, i) => {
                               const day = i + 1;
-                              const isActive = day <= gig.currentDay!;
-                              const activeTesters = gig.testers.filter(t =>
-                                t.dailyUsage?.find(d => d.day === day && d.opened)
+                              const isActive = day <= currentDay!;
+                              const activeTesters = testers.filter((t: any) =>
+                                t.dailyUsage?.find((d: any) => d.day === day && d.opened)
                               ).length;
 
                               return (
@@ -415,16 +488,20 @@ export default function GigDetailPage() {
                                     <div className="flex items-center gap-2">
                                       <Calendar className="h-4 w-4" />
                                       <span className="font-semibold">Day {day}</span>
-                                      {day === gig.currentDay && <Badge variant="secondary">Current</Badge>}
+                                      {day === currentDay && (
+                                        <Badge variant="secondary">Current</Badge>
+                                      )}
                                     </div>
                                     <div className="text-sm text-console-muted">
-                                      {activeTesters}/{gig.testers.length} testers active
+                                      {activeTesters}/{testers.length} testers active
                                     </div>
                                   </div>
                                   {isActive && (
                                     <div className="mt-3 space-y-2">
-                                      {gig.testers.map(tester => {
-                                        const dayUsage = tester.dailyUsage?.find(d => d.day === day);
+                                      {testers.map((tester: any) => {
+                                        const dayUsage = tester.dailyUsage?.find(
+                                          (d: any) => d.day === day
+                                        );
                                         return (
                                           <div
                                             key={tester.id}
@@ -497,19 +574,21 @@ export default function GigDetailPage() {
                 <CardDescription>Resolve any blockers before starting testing</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                {gig.status === 'ready_to_test' && canStartTesting && (
+                {status === 'ready_to_test' && canStartTesting && (
                   <Button onClick={handleStartTesting} className="w-full">
                     <Play className="mr-2 h-4 w-4" />
                     Start testing
                   </Button>
                 )}
-                {gig.status === 'active' && gig.currentTesters >= gig.requiredTesters && (
+                {status === 'active' &&
+                  requiredTesters > 0 &&
+                  currentTesters >= requiredTesters && (
                   <ActionNotice tone="warning" message="All testers joined! Accept testers and wait for them to open the app." />
                 )}
-                {gig.status === 'ready_to_test' && !allTestersAccepted && (
+                {status === 'ready_to_test' && !allTestersAccepted && (
                   <ActionNotice tone="info" message="Accept all pending testers to proceed." />
                 )}
-                {gig.status === 'ready_to_test' && allTestersAccepted && !allTestersOpened && (
+                {status === 'ready_to_test' && allTestersAccepted && !allTestersOpened && (
                   <ActionNotice tone="info" message="Waiting for all testers to open the app." />
                 )}
               </CardContent>
@@ -523,8 +602,18 @@ export default function GigDetailPage() {
                 <StatusRow
                   label="Payment"
                   value={
-                    <Badge variant={gig.paymentStatus === 'completed' ? 'success' : 'warning'}>
-                      {gig.paymentStatus === 'completed' ? 'Paid' : 'Pending'}
+                    <Badge
+                      variant={
+                        getPaymentStatus(gig) === 'paid' ||
+                        getPaymentStatus(gig) === 'completed'
+                          ? 'success'
+                          : 'warning'
+                      }
+                    >
+                      {getPaymentStatus(gig) === 'paid' ||
+                      getPaymentStatus(gig) === 'completed'
+                        ? 'Paid'
+                        : 'Pending'}
                     </Badge>
                   }
                 />
@@ -532,14 +621,18 @@ export default function GigDetailPage() {
                   label="Testers joined"
                   value={
                     <span className="font-semibold text-console-ink">
-                      {gig.currentTesters}/{gig.requiredTesters}
+                      {currentTesters}/{requiredTesters || '—'}
                     </span>
                   }
                 />
-                {gig.status === 'testing_started' && (
+                {status === 'testing_started' && currentDay && (
                   <StatusRow
                     label="Progress"
-                    value={<span className="font-semibold text-console-ink">{gig.currentDay}/14 days</span>}
+                    value={
+                      <span className="font-semibold text-console-ink">
+                        {currentDay}/14 days
+                      </span>
+                    }
                   />
                 )}
               </CardContent>

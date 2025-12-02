@@ -1,30 +1,52 @@
 'use client';
 
-import { useState, useEffect, ComponentProps } from 'react';
+import { useState, useEffect, useCallback, ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { format, formatDistanceToNow } from 'date-fns';
-import { Activity, AlertTriangle, ArrowRight, Clock, Settings, ShieldCheck, Users } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, Clock, RefreshCw, Settings, ShieldCheck, Users } from 'lucide-react';
 
 import { ConsoleShell } from '@/components/layout/console-shell';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { loadGigs, Gig } from '@/lib/data';
 import { useAuth } from '@/components/auth-provider';
+import { getGigsByOwner } from '@/lib/firestore';
+import type { Gig } from '@/lib/gig-types';
 
-const STATUS_META: Record<Gig['status'], { label: string; badge: ComponentProps<typeof Badge>['variant']; description: string }> = {
+// Status mapping for both old and new structures
+const STATUS_META: Record<string, { label: string; badge: ComponentProps<typeof Badge>['variant']; description: string }> = {
   inactive: { label: 'Inactive', badge: 'outline', description: 'Drafted, waiting for payment' },
+  draft: { label: 'Draft', badge: 'outline', description: 'Drafted, waiting for payment' },
   active: { label: 'Recruiting', badge: 'secondary', description: 'Open for testers' },
   ready_to_test: { label: 'Ready to Test', badge: 'warning', description: 'All testers joined' },
+  running: { label: 'Running', badge: 'success', description: 'In flight (14-day cycle)' },
   testing_started: { label: 'Testing', badge: 'success', description: 'In flight (14-day cycle)' },
   completed: { label: 'Completed', badge: 'neutral', description: 'Testing finished' },
+  cancelled: { label: 'Cancelled', badge: 'outline', description: 'Cancelled' },
 };
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [gigs, setGigs] = useState<Gig[]>([]);
+  const [gigs, setGigs] = useState<any[]>([]);
+  const [loadingGigs, setLoadingGigs] = useState(true);
   const { user, loading } = useAuth();
+
+  const loadGigs = useCallback(async () => {
+    if (!user) return;
+
+    try {
+      setLoadingGigs(true);
+      const ownerGigs = await getGigsByOwner(user.uid);
+      console.log('Loaded gigs:', ownerGigs); // Debug log
+      setGigs(ownerGigs || []);
+    } catch (error) {
+      console.error('Error loading gigs:', error);
+      setGigs([]); // Set empty array on error
+    } finally {
+      setLoadingGigs(false);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (loading) {
@@ -34,35 +56,78 @@ export default function DashboardPage() {
       router.push('/login');
       return;
     }
-    setGigs(loadGigs());
-  }, [router, user, loading]);
+
+    loadGigs();
+  }, [router, user, loading, loadGigs]);
+
+  // Helper to get status (support both old and new structures)
+  const getGigStatus = (gig: any) => gig.gigStatus || gig.status || 'draft';
+  const getGigTitle = (gig: any) => gig.gigName || gig.title || 'Untitled Gig';
+  const getGigDescription = (gig: any) => gig.gigDescription || gig.description || '';
+  const getCurrentTesters = (gig: any) => gig.assignedTestersCount || gig.currentTesters || 0;
+  const getRequiredTesters = (gig: any) => gig.requiredTestersNumber || gig.requiredTesters || 0;
+  const getTechStack = (gig: any) => {
+    if (typeof gig.techStack === 'string') return gig.techStack;
+    if (Array.isArray(gig.techStack)) return gig.techStack.join(' • ');
+    return 'N/A';
+  };
+  const getCreatedDate = (gig: any) => gig.createdDate || gig.createdAt || new Date().toISOString();
+  const getPaymentStatus = (gig: any) => gig.paymentStatus || 'pending';
+  const getTesters = (gig: any) => {
+    if (!gig || !gig.testers) return [];
+    // Ensure we always return an array, even if Firestore stored testers as an object/map
+    if (Array.isArray(gig.testers)) return gig.testers;
+    if (typeof gig.testers === 'object') {
+      return Object.values(gig.testers);
+    }
+    return [];
+  };
+  const getGigId = (gig: any) => gig.id || gig.firestoreId || '';
 
   const stats = {
     total: gigs.length,
-    active: gigs.filter(g => ['active', 'ready_to_test', 'testing_started'].includes(g.status)).length,
-    completed: gigs.filter(g => g.status === 'completed').length,
-    totalTesters: gigs.reduce((sum, g) => sum + g.currentTesters, 0),
-    pendingPayments: gigs.filter(g => g.paymentStatus === 'pending').length,
+    active: gigs.filter(g => {
+      const status = getGigStatus(g);
+      return ['active', 'ready_to_test', 'testing_started', 'running'].includes(status);
+    }).length,
+    completed: gigs.filter(g => getGigStatus(g) === 'completed').length,
+    totalTesters: gigs.reduce((sum, g) => sum + getCurrentTesters(g), 0),
+    pendingPayments: gigs.filter(g => getPaymentStatus(g) === 'pending').length,
   };
 
   const readiness = {
-    readyToStart: gigs.filter(g => g.status === 'ready_to_test').length,
-    inTesting: gigs.filter(g => g.status === 'testing_started').length,
-    pendingApprovals: gigs.reduce((sum, g) => sum + g.testers.filter(t => t.status === 'pending').length, 0),
+    readyToStart: gigs.filter(g => getGigStatus(g) === 'ready_to_test').length,
+    inTesting: gigs.filter(g => {
+      const status = getGigStatus(g);
+      return status === 'testing_started' || status === 'running';
+    }).length,
+    pendingApprovals: gigs.reduce((sum, g) => {
+      const testers = getTesters(g);
+      return sum + testers.filter((t: any) => (t.status === 'pending' || t.status === 'inactive')).length;
+    }, 0),
   };
 
   const activityFeed = gigs
-    .map(gig => ({
-      id: gig.id,
-      title: gig.title,
-      status: STATUS_META[gig.status].label,
-      testers: `${gig.currentTesters}/${gig.requiredTesters} testers`,
-      timestamp: formatDistanceToNow(new Date(gig.createdAt), { addSuffix: true }),
-    }))
+    .map(gig => {
+      const status = getGigStatus(gig);
+      return {
+        id: getGigId(gig),
+        title: getGigTitle(gig),
+        status: STATUS_META[status]?.label || status,
+        testers: `${getCurrentTesters(gig)}/${getRequiredTesters(gig)} testers`,
+        timestamp: formatDistanceToNow(new Date(getCreatedDate(gig)), { addSuffix: true }),
+      };
+    })
     .slice(0, 4);
 
-  if (loading || !user) {
-    return null;
+  if (loading || !user || loadingGigs) {
+    return (
+      <ConsoleShell title="Quality overview" subtitle="Dashboard">
+        <div className="flex items-center justify-center p-8">
+          <p className="text-console-muted">Loading...</p>
+        </div>
+      </ConsoleShell>
+    );
   }
 
   const metricCards = [
@@ -98,6 +163,15 @@ export default function DashboardPage() {
       subtitle="Dashboard"
       actions={
         <>
+          <Button
+            variant="outline"
+            onClick={loadGigs}
+            disabled={loadingGigs}
+            title="Refresh gigs"
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${loadingGigs ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
           <Button variant="secondary" asChild>
             <Link href="/gigs/create">Create gig</Link>
           </Button>
@@ -137,46 +211,59 @@ export default function DashboardPage() {
               <CardDescription>Track release health across every testing gig</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 px-0">
-              {gigs.length === 0 && (
+              {gigs.length === 0 && !loadingGigs && (
                 <div className="rounded-2xl border border-dashed border-console-stroke bg-white p-8 text-center">
                   <p className="text-base font-semibold text-console-ink">No gigs yet</p>
-                  <p className="text-sm text-console-muted">
+                  <p className="text-sm text-console-muted mb-4">
                     Start a new test track to see release readiness metrics.
                   </p>
+                  <Button asChild>
+                    <Link href="/gigs/create">Create your first gig</Link>
+                  </Button>
+                </div>
+              )}
+
+              {loadingGigs && gigs.length === 0 && (
+                <div className="rounded-2xl border border-console-stroke bg-white p-8 text-center">
+                  <p className="text-sm text-console-muted">Loading gigs...</p>
                 </div>
               )}
 
               {gigs.map(gig => {
-                const meta = STATUS_META[gig.status];
+                const status = getGigStatus(gig);
+                const meta = STATUS_META[status] || STATUS_META['draft'];
+                const gigId = getGigId(gig);
+                const progress = gig.gigProgress !== undefined ? Math.round(gig.gigProgress * 14) : gig.currentDay;
+                
                 return (
                   <Link
-                    key={gig.id}
-                    href={`/gigs/${gig.id}`}
+                    key={gigId}
+                    href={`/gigs/${gigId}`}
                     className="flex flex-col gap-4 rounded-3xl border border-console-stroke bg-white p-5 shadow-[0_10px_30px_rgba(32,33,36,0.08)] transition hover:-translate-y-0.5"
                   >
                     <div className="flex flex-wrap items-center gap-3">
-                      <p className="text-lg font-semibold text-console-ink">{gig.title}</p>
+                      <p className="text-lg font-semibold text-console-ink">{getGigTitle(gig)}</p>
                       <Badge variant={meta.badge}>{meta.label}</Badge>
                       <span className="text-sm text-console-muted">{meta.description}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-6 text-sm text-console-muted">
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4" />
-                        {gig.currentTesters}/{gig.requiredTesters} testers
+                        {getCurrentTesters(gig)}/{getRequiredTesters(gig)} testers
                       </div>
                       <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4" />
-                        {gig.currentDay ? `Day ${gig.currentDay}/14` : 'Waiting to start'}
+                        {progress ? `Day ${progress}/14` : 'Waiting to start'}
                       </div>
                       <div className="flex items-center gap-2">
                         <ShieldCheck className="h-4 w-4" />
-                        Payment {gig.paymentStatus === 'completed' ? 'cleared' : 'pending'}
+                        Payment {getPaymentStatus(gig) === 'paid' || getPaymentStatus(gig) === 'completed' ? 'cleared' : 'pending'}
                       </div>
                     </div>
                     <div className="flex items-center justify-between text-sm text-console-muted">
                       <div>
-                        <p className="font-medium text-console-ink">{gig.techStack.join(' • ')}</p>
-                        <p>Created {format(new Date(gig.createdAt), 'MMM dd, yyyy')}</p>
+                        <p className="font-medium text-console-ink">{getTechStack(gig)}</p>
+                        <p>Created {format(new Date(getCreatedDate(gig)), 'MMM dd, yyyy')}</p>
                       </div>
                       <div className="inline-flex items-center text-[#1a73e8]">
                         View details <ArrowRight className="ml-2 h-4 w-4" />
@@ -194,20 +281,26 @@ export default function DashboardPage() {
               <CardDescription>Latest updates across your workspace</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {activityFeed.map(item => (
-                <div
-                  key={item.id}
-                  className="flex flex-col gap-2 rounded-2xl border border-console-stroke px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold text-console-ink">{item.title}</p>
-                    <p className="text-sm text-console-muted">
-                      {item.status} • {item.testers}
-                    </p>
-                  </div>
-                  <span className="text-xs font-semibold uppercase tracking-wide text-console-muted">{item.timestamp}</span>
+              {activityFeed.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-console-stroke bg-white p-8 text-center">
+                  <p className="text-sm text-console-muted">No recent activity</p>
                 </div>
-              ))}
+              ) : (
+                activityFeed.map(item => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col gap-2 rounded-2xl border border-console-stroke px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-console-ink">{item.title}</p>
+                      <p className="text-sm text-console-muted">
+                        {item.status} • {item.testers}
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-console-muted">{item.timestamp}</span>
+                  </div>
+                ))
+              )}
             </CardContent>
           </Card>
         </div>
@@ -248,29 +341,6 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Action center</CardTitle>
-              <CardDescription>Resolve blockers before launch</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <ActionBanner
-                icon={Activity}
-                title="Review tester health"
-                description="Ensure all invited testers have opened the app before starting the cycle."
-                cta="Open tester panel"
-                href="/gigs/create"
-              />
-              <ActionBanner
-                icon={AlertTriangle}
-                title="Complete pending payments"
-                description="2 gigs are still waiting for payment confirmation."
-                tone="warning"
-                cta="Go to billing"
-                href="/gigs/create?view=billing"
-              />
-            </CardContent>
-          </Card>
         </div>
       </div>
     </ConsoleShell>
@@ -294,42 +364,3 @@ function ReadinessRow({ title, value, description }: ReadinessRowProps) {
     </div>
   );
 }
-
-type ActionBannerProps = {
-  icon: typeof Activity;
-  title: string;
-  description: string;
-  cta: string;
-  href: string;
-  tone?: 'default' | 'warning';
-};
-
-function ActionBanner({ icon: Icon, title, description, cta, href, tone = 'default' }: ActionBannerProps) {
-  const toneClasses =
-    tone === 'warning'
-      ? 'bg-[#fef7e0] border-[#fdd663]'
-      : 'bg-console-tint border-console-stroke';
-
-  return (
-    <div className={`rounded-3xl border p-4 ${toneClasses}`}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="rounded-2xl bg-white p-3 shadow-sm">
-            <Icon className="h-5 w-5 text-[#1a73e8]" />
-          </div>
-          <div>
-            <p className="text-base font-semibold text-console-ink">{title}</p>
-            <p className="text-sm text-console-muted">{description}</p>
-          </div>
-        </div>
-        <Button variant="ghost" asChild className="w-full px-0 text-[#1a73e8] hover:bg-transparent sm:w-auto sm:text-right">
-          <Link href={href} className="inline-flex items-center justify-center gap-2">
-            {cta}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </Button>
-      </div>
-    </div>
-  );
-}
-

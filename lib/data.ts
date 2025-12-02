@@ -144,11 +144,6 @@ export const techStackOptions = [
   'Flutter',
   'React Native',
   'Kotlin',
-  'Swift',
-  'Ionic',
-  'Xamarin',
-  'NativeScript',
-  'Cordova',
 ];
 
 // Save/load functions (simulating localStorage)

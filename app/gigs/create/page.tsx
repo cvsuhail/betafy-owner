@@ -10,51 +10,91 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Gig, loadGigs, saveGigs, techStackOptions } from '@/lib/data';
+import { techStackOptions } from '@/lib/data';
+import { useAuth } from '@/components/auth-provider';
+import { createGig } from '@/lib/firestore';
+import { createDefaultGig, type Gig } from '@/lib/gig-types';
 
 export default function CreateGigPage() {
   const router = useRouter();
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [selectedTech, setSelectedTech] = useState<string[]>([]);
-  const [requiredTesters, setRequiredTesters] = useState(12);
-  const [paymentAmount, setPaymentAmount] = useState(1000);
+  const { user, loading } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Form state
+  const [gigName, setGigName] = useState('');
+  const [gigDescription, setGigDescription] = useState('');
+  const [techStack, setTechStack] = useState('');
+  const [requiredTestersNumber, setRequiredTestersNumber] = useState(12);
+  const [gigAmount, setGigAmount] = useState(2499);
+  const [appPackageName, setAppPackageName] = useState('');
+  const [latestBuild, setLatestBuild] = useState('1.0.0');
+  const [invitationLink, setInvitationLink] = useState('');
+  const [notes, setNotes] = useState('');
 
-  const handleTechToggle = (tech: string) => {
-    setSelectedTech(prev =>
-      prev.includes(tech)
-        ? prev.filter(t => t !== tech)
-        : [...prev, tech]
-    );
+  const handleTechSelect = (tech: string) => {
+    setTechStack(tech);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !description || selectedTech.length === 0) {
+    
+    if (!user) {
+      alert('Please log in to create a gig');
+      return;
+    }
+
+    if (!gigName || !gigDescription || !techStack || !appPackageName || !invitationLink) {
       alert('Please fill in all required fields');
       return;
     }
 
-    const gigs = loadGigs();
-    const newGig: Gig = {
-      id: Date.now().toString(),
-      title,
-      description,
-      techStack: selectedTech,
-      status: 'inactive',
-      paymentStatus: 'pending',
-      requiredTesters,
-      currentTesters: 0,
-      testers: [],
-      invitationLink: `https://betafy.app/invite/${Math.random().toString(36).substring(7)}`,
-      createdAt: new Date().toISOString(),
-      paymentAmount,
-    };
+    setIsSubmitting(true);
 
-    gigs.unshift(newGig);
-    saveGigs(gigs);
-    router.push(`/gigs/${newGig.id}/payment`);
+    try {
+      const defaultGig = createDefaultGig(user.uid);
+      const newGig: Partial<Gig> = {
+        ...defaultGig,
+        gigName,
+        gigDescription,
+        techStack,
+        requiredTestersNumber,
+        gigAmount,
+        appPackageName,
+        latestBuild,
+        invitationLink,
+        notes: notes || undefined,
+        gigStatus: 'draft',
+        paymentStatus: 'pending',
+      };
+
+      const gigId = await createGig(newGig);
+      router.push(`/gigs/${gigId}/payment`);
+    } catch (error) {
+      console.error('Error creating gig:', error);
+      alert('Failed to create gig. Please try again.');
+      setIsSubmitting(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <ConsoleShell title="Create gig" subtitle="Loading..." activePath="/gigs/create">
+        <div className="flex items-center justify-center p-8">
+          <p className="text-console-muted">Loading...</p>
+        </div>
+      </ConsoleShell>
+    );
+  }
+
+  if (!user) {
+    return (
+      <ConsoleShell title="Create gig" subtitle="Authentication required" activePath="/gigs/create">
+        <div className="flex items-center justify-center p-8">
+          <p className="text-console-muted">Please log in to create a gig.</p>
+        </div>
+      </ConsoleShell>
+    );
+  }
 
   return (
     <ConsoleShell
@@ -79,45 +119,45 @@ export default function CreateGigPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6" id="createGigForm">
               <div className="space-y-2">
-                <Label htmlFor="title">Gig title *</Label>
+                <Label htmlFor="gigName">Gig name *</Label>
                 <Input
-                  id="title"
-                  placeholder="E-commerce mobile release"
-                  value={title}
-                  onChange={e => setTitle(e.target.value)}
+                  id="gigName"
+                  placeholder="My App 14-Day Test"
+                  value={gigName}
+                  onChange={e => setGigName(e.target.value)}
                   required
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">Description *</Label>
+                <Label htmlFor="gigDescription">Gig description *</Label>
                 <textarea
-                  id="description"
+                  id="gigDescription"
                   className="flex min-h-[140px] w-full rounded-2xl border border-console-stroke bg-white px-4 py-3 text-sm text-console-ink placeholder:text-console-muted focus:outline-none focus:ring-2 focus:ring-[#8ab4f8]"
-                  placeholder="Describe your app and the key flows you want testers to validate..."
-                  value={description}
-                  onChange={e => setDescription(e.target.value)}
+                  placeholder="Testing daily open for Play Store compliance."
+                  value={gigDescription}
+                  onChange={e => setGigDescription(e.target.value)}
                   required
                 />
               </div>
 
               <div className="space-y-3">
-                <Label>App tech stack *</Label>
+                <Label>Tech stack *</Label>
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                   {techStackOptions.map(tech => {
-                    const isSelected = selectedTech.includes(tech);
-                    const toggleTech = () => handleTechToggle(tech);
+                    const isSelected = techStack === tech;
+                    const selectTech = () => handleTechSelect(tech);
 
                     return (
                       <div
                         key={tech}
                         role="button"
                         tabIndex={0}
-                        onClick={toggleTech}
+                        onClick={selectTech}
                         onKeyDown={event => {
                           if (event.key === ' ' || event.key === 'Enter') {
                             event.preventDefault();
-                            toggleTech();
+                            selectTech();
                           }
                         }}
                         className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-sm font-medium transition ${
@@ -146,35 +186,112 @@ export default function CreateGigPage() {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="testers">Required testers</Label>
-                  <Input
-                    id="testers"
-                    type="number"
-                    min={12}
-                    max={15}
-                    value={requiredTesters}
-                    onChange={e => setRequiredTesters(parseInt(e.target.value) || 12)}
-                  />
-                  <p className="text-xs text-console-muted">12-15 testers required</p>
+                  <Label htmlFor="requiredTesters">Required testers number *</Label>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 w-10 rounded-full px-0"
+                      onClick={() => {
+                        const next = Math.max(12, requiredTestersNumber - 1);
+                        const extraTesters = next - 12;
+                        setRequiredTestersNumber(next);
+                        setGigAmount(2499 + extraTesters * 149);
+                      }}
+                    >
+                      -
+                    </Button>
+                    <Input
+                      id="requiredTesters"
+                      type="number"
+                      className="text-center"
+                      value={requiredTestersNumber}
+                      readOnly
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 w-10 rounded-full px-0"
+                      onClick={() => {
+                        const next = Math.min(30, requiredTestersNumber + 1);
+                        const extraTesters = next - 12;
+                        setRequiredTestersNumber(next);
+                        setGigAmount(2499 + extraTesters * 149);
+                      }}
+                    >
+                      +
+                    </Button>
+                  </div>
+                  <p className="text-xs text-console-muted">12-30 testers allowed</p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="amount">Payment amount ($)</Label>
+                  <Label htmlFor="gigAmount">Gig amount ($) *</Label>
                   <Input
-                    id="amount"
+                    id="gigAmount"
                     type="number"
-                    min={100}
-                    value={paymentAmount}
-                    onChange={e => setPaymentAmount(parseInt(e.target.value) || 1000)}
+                    value={gigAmount}
+                    readOnly
+                  />
+                  <p className="text-xs text-console-muted">
+                    Auto-calculated: $2499 for 12 testers, +$149 for each additional tester.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="appPackageName">App package name *</Label>
+                  <Input
+                    id="appPackageName"
+                    placeholder="com.example.app"
+                    value={appPackageName}
+                    onChange={e => setAppPackageName(e.target.value)}
+                    required
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="latestBuild">Latest build *</Label>
+                  <Input
+                    id="latestBuild"
+                    placeholder="1.0.6"
+                    value={latestBuild}
+                    onChange={e => setLatestBuild(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="invitationLink">App invite link *</Label>
+                <Input
+                  id="invitationLink"
+                  placeholder="https://play.google.com/apps/testing/your.app.package"
+                  value={invitationLink}
+                  onChange={e => setInvitationLink(e.target.value)}
+                  required
+                />
+                <p className="text-xs text-console-muted">
+                  Paste the web invite URL only. Android in-app invite links won&apos;t be visible to testers added from the web console.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="notes">Notes</Label>
+                <textarea
+                  id="notes"
+                  className="flex min-h-[100px] w-full rounded-2xl border border-console-stroke bg-white px-4 py-3 text-sm text-console-ink placeholder:text-console-muted focus:outline-none focus:ring-2 focus:ring-[#8ab4f8]"
+                  placeholder="Testers require minimum 10-min usage daily."
+                  value={notes}
+                  onChange={e => setNotes(e.target.value)}
+                />
               </div>
 
               <div className="flex flex-col gap-3 pt-2 sm:flex-row">
                 <Button type="button" variant="outline" className="flex-1" asChild>
                   <Link href="/dashboard">Cancel</Link>
                 </Button>
-                <Button type="submit" className="flex-1">
-                  Continue to payment
+                <Button type="submit" className="flex-1" disabled={isSubmitting}>
+                  {isSubmitting ? 'Creating...' : 'Continue to payment'}
                 </Button>
               </div>
             </form>

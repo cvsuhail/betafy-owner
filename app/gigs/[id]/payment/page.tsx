@@ -9,7 +9,7 @@ import { ConsoleShell } from '@/components/layout/console-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { loadGigs, saveGigs } from '@/lib/data';
+import { getGigById, updateGig } from '@/lib/firestore';
 
 export default function PaymentPage() {
   const router = useRouter();
@@ -17,33 +17,41 @@ export default function PaymentPage() {
   const gigId = params.id as string;
   const [gig, setGig] = useState<any>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
-    const gigs = loadGigs();
-    const foundGig = gigs.find(g => g.id === gigId);
-    if (!foundGig) {
-      router.push('/dashboard');
-      return;
-    }
-    setGig(foundGig);
+    const loadGig = async () => {
+      try {
+        const foundGig = await getGigById(gigId);
+        if (!foundGig) {
+          router.push('/dashboard');
+          return;
+        }
+        setGig(foundGig);
+      } catch (error) {
+        console.error('Error loading gig:', error);
+        router.push('/dashboard');
+      }
+    };
+    loadGig();
   }, [gigId, router]);
 
-  const handlePayment = () => {
+  const handlePayment = async () => {
+    setIsProcessing(true);
     // Simulate payment processing
-    setTimeout(() => {
-      const gigs = loadGigs();
-      const updatedGigs = gigs.map(g => {
-        if (g.id === gigId) {
-          return {
-            ...g,
-            paymentStatus: 'completed' as const,
-            status: 'active' as const,
-          };
-        }
-        return g;
-      });
-      saveGigs(updatedGigs);
-      setPaymentSuccess(true);
+    setTimeout(async () => {
+      try {
+        await updateGig(gigId, {
+          paymentStatus: 'paid',
+          gigStatus: 'active',
+        });
+        setPaymentSuccess(true);
+      } catch (error) {
+        console.error('Error processing payment:', error);
+        alert('Failed to process payment. Please try again.');
+      } finally {
+        setIsProcessing(false);
+      }
     }, 1500);
   };
 
@@ -108,23 +116,31 @@ export default function PaymentPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="rounded-2xl border border-console-stroke bg-console-tint p-4">
-              <h3 className="text-lg font-semibold text-console-ink">{gig.title}</h3>
-              <p className="text-sm text-console-muted">{gig.description}</p>
+              <h3 className="text-lg font-semibold text-console-ink">{gig.gigName || gig.title}</h3>
+              <p className="text-sm text-console-muted">{gig.gigDescription || gig.description}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {gig.techStack.map((tech: string) => (
-                  <Badge key={tech} variant="secondary">
-                    {tech}
-                  </Badge>
-                ))}
+                {gig.techStack ? (
+                  <Badge variant="secondary">{gig.techStack}</Badge>
+                ) : (
+                  Array.isArray(gig.techStack) &&
+                  gig.techStack.map((tech: string) => (
+                    <Badge key={tech} variant="secondary">
+                      {tech}
+                    </Badge>
+                  ))
+                )}
               </div>
             </div>
 
             <div className="space-y-3 rounded-2xl border border-console-stroke p-4">
-              <SummaryRow label="Required testers" value={gig.requiredTesters.toString()} />
-              <SummaryRow label="Payment amount" value={`$${gig.paymentAmount}`} />
+              <SummaryRow
+                label="Required testers"
+                value={(gig.requiredTestersNumber || gig.requiredTesters || 0).toString()}
+              />
+              <SummaryRow label="Payment amount" value={`$${gig.gigAmount || gig.paymentAmount || 0}`} />
               <div className="flex items-center justify-between border-t border-console-stroke pt-3 text-lg font-semibold text-console-ink">
                 <span>Total</span>
-                <span className="text-[#1a73e8]">${gig.paymentAmount}</span>
+                <span className="text-[#1a73e8]">${gig.gigAmount || gig.paymentAmount || 0}</span>
               </div>
             </div>
 
@@ -146,9 +162,17 @@ export default function PaymentPage() {
               <Button type="button" variant="outline" className="flex-1" asChild>
                 <Link href="/dashboard">Cancel</Link>
               </Button>
-              <Button onClick={handlePayment} className="flex-1">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                asChild
+              >
+                <Link href={`/gigs/${gigId}`}>Continue without payment</Link>
+              </Button>
+              <Button onClick={handlePayment} className="flex-1" disabled={isProcessing}>
                 <CreditCard className="mr-2 h-4 w-4" />
-                Pay now
+                {isProcessing ? 'Processing...' : 'Pay now'}
               </Button>
             </div>
           </CardContent>
@@ -164,7 +188,7 @@ export default function PaymentPage() {
               Payment activates the gig and moves it into the recruiting state so testers can join immediately.
             </p>
             <SummaryRow label="Gig status" value="Active (recruiting)" />
-            <SummaryRow label="Invitation link" value={gig.invitationLink} compact />
+            {gig.invitationLink && <SummaryRow label="Invitation link" value={gig.invitationLink} compact />}
           </CardContent>
         </Card>
       </div>
