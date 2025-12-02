@@ -186,8 +186,8 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
       setThemeMode(storedTheme);
       return;
     }
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    setThemeMode(prefersDark ? 'dark' : 'light');
+    // Default to light mode when no preference is stored
+    setThemeMode('light');
   }, []);
 
   useEffect(() => {
