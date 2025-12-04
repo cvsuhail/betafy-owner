@@ -11,7 +11,9 @@ export type GigStatus =
   | 'cancelled';
 
 export type PaymentStatus = 'pending' | 'paid' | 'refunded';
+export type TesterPaymentStatus = 'pending' | 'paid' | 'not_paid';
 export type TesterStatus = 'active' | 'inactive' | 'removed';
+export type NotificationType = 'payment_reminder' | 'gig_update' | 'tester_update' | 'system';
 
 export interface CheatingFlags {
   multiAccount: boolean;
@@ -72,6 +74,16 @@ export interface Tester {
   geoLocation: GeoLocation;
   testerDetails: TesterDetails;
   days?: TesterDay;
+  // Payment information
+  paymentInfo?: {
+    upiId?: string;
+    gpayNumber?: string;
+    paymentStatus: TesterPaymentStatus;
+    paymentAmount?: number;
+    paidAt?: string;
+    paidBy?: string; // Admin who marked as paid
+    notes?: string;
+  };
 }
 
 export interface Gig {
@@ -131,4 +143,21 @@ export function createDefaultGig(ownerId: string): Partial<Gig> {
   };
 }
 
+export interface Notification {
+  id?: string;
+  ownerId: string;
+  gigId?: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  read: boolean;
+  readAt?: string;
+  createdAt: string;
+  channel: ('email' | 'in-app')[];
+  metadata?: {
+    gigName?: string;
+    amount?: number;
+    [key: string]: any;
+  };
+}
 

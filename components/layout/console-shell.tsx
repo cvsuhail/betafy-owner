@@ -10,6 +10,8 @@ import { useAuth } from '@/components/auth-provider';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { signOutUser } from '@/lib/firebase-auth';
+import { getNotificationsForOwner, markNotificationRead, getUnreadNotificationsCount } from '@/lib/firestore';
+import { formatDistanceToNow } from 'date-fns';
 
 type NavItem = {
   label: string;
@@ -86,6 +88,9 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
   const [activePanel, setActivePanel] = useState<PanelType | null>(null);
   const { user } = useAuth();
   const userEmail = user?.email ?? 'owner@example.com';
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loadingNotifications, setLoadingNotifications] = useState(true);
   const userInitials =
     (user?.displayName
       ? user.displayName
@@ -233,6 +238,53 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
     setMobileNavOpen(false);
   }, [currentPath]);
 
+  // Load notifications
+  useEffect(() => {
+    if (!user?.uid) return;
+
+    const loadNotifications = async () => {
+      try {
+        setLoadingNotifications(true);
+        const [notifs, unread] = await Promise.all([
+          getNotificationsForOwner(user.uid),
+          getUnreadNotificationsCount(user.uid),
+        ]);
+        setNotifications(notifs);
+        setUnreadCount(unread);
+      } catch (error) {
+        console.error('Error loading notifications:', error);
+      } finally {
+        setLoadingNotifications(false);
+      }
+    };
+
+    loadNotifications();
+    
+    // Refresh notifications when panel opens
+    if (activePanel === 'notifications') {
+      loadNotifications();
+    }
+  }, [user?.uid, activePanel]);
+
+  const handleNotificationClick = async (notification: any) => {
+    if (!user?.uid || notification.read) return;
+
+    try {
+      await markNotificationRead(notification.id, user.uid);
+      // Update local state
+      setNotifications(prev =>
+        prev.map(n =>
+          n.id === notification.id
+            ? { ...n, read: true, readAt: new Date().toISOString() }
+            : n
+        )
+      );
+      setUnreadCount(prev => Math.max(0, prev - 1));
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+    }
+  };
+
   const ribbonLayers: {
     top: string;
     left: string;
@@ -368,21 +420,29 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
               { Icon: HelpCircle, label: 'Help', panel: 'help' as const },
               { Icon: Bell, label: 'Notifications', panel: 'notifications' as const },
               { Icon: Settings, label: 'Settings', panel: 'settings' as const },
-            ].map(({ Icon, label, panel }) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => togglePanel(panel)}
-                className={cn(
-                  'inline-flex h-10 w-10 items-center justify-center rounded-full text-console-muted transition',
-                  activePanel === panel ? 'bg-[#e8f0fe] text-[#1a73e8]' : 'hover:bg-console-tint'
-                )}
-                aria-label={label}
-                aria-pressed={activePanel === panel}
-              >
-                <Icon className="h-5 w-5" />
-              </button>
-            ))}
+            ].map(({ Icon, label, panel }) => {
+              const isNotifications = panel === 'notifications';
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => togglePanel(panel)}
+                  className={cn(
+                    'relative inline-flex h-10 w-10 items-center justify-center rounded-full text-console-muted transition',
+                    activePanel === panel ? 'bg-[#e8f0fe] text-[#1a73e8]' : 'hover:bg-console-tint'
+                  )}
+                  aria-label={label}
+                  aria-pressed={activePanel === panel}
+                >
+                  <Icon className="h-5 w-5" />
+                  {isNotifications && unreadCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
             <button
               type="button"
               onClick={() => handleThemeSelection(themeMode === 'light' ? 'dark' : 'light')}
@@ -469,51 +529,80 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.3em] text-console-muted">Pulse</p>
                       <p className="text-lg font-semibold text-console-ink">Live notifications</p>
+                      {unreadCount > 0 && (
+                        <p className="text-sm text-amber-600 mt-1">
+                          {unreadCount} unread {unreadCount === 1 ? 'notification' : 'notifications'}
+                        </p>
+                      )}
                     </div>
-                    <div className="space-y-3">
-                      {[
-                        {
-                          title: 'Health Connect test cycle spiked',
-                          detail: '5 new Android testers submitted 27 insights',
-                          badge: '+12% engagement',
-                          time: '2m ago',
-                        },
-                        {
-                          title: 'Payment verified for Fitness Tracker',
-                          detail: 'Stripe Transfer · $1,200 settled',
-                          badge: 'Payout ready',
-                          time: '18m ago',
-                        },
-                        {
-                          title: 'New signup waitlisted',
-                          detail: 'maya@devicehub joined the owner queue',
-                          badge: 'Review request',
-                          time: '1h ago',
-                        },
-                      ].map(item => (
-                        <div
-                          key={item.title}
-                          className="rounded-2xl border border-console-stroke bg-white/80 p-3 shadow-[0_10px_30px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900/60"
-                        >
-                          <div className="flex items-center justify-between">
-                            <p className="text-sm font-semibold text-console-ink">{item.title}</p>
-                            <span className="text-xs text-console-muted">{item.time}</span>
-                          </div>
-                          <p className="text-sm text-console-muted">{item.detail}</p>
-                          <span className="mt-2 inline-flex rounded-full bg-[#e8f0fe] px-3 py-1 text-xs font-semibold text-[#1a73e8]">
-                            {item.badge}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                    {loadingNotifications ? (
+                      <div className="flex items-center justify-center py-8">
+                        <p className="text-sm text-console-muted">Loading notifications...</p>
+                      </div>
+                    ) : notifications.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-console-stroke bg-white/80 p-8 text-center dark:border-slate-800 dark:bg-slate-900/60">
+                        <p className="text-sm font-semibold text-console-ink">No notifications</p>
+                        <p className="text-xs text-console-muted mt-1">You're all caught up!</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3 max-h-[500px] overflow-y-auto">
+                        {notifications.map(notification => {
+                          const isUnread = !notification.read;
+                          return (
+                            <div
+                              key={notification.id}
+                              onClick={() => handleNotificationClick(notification)}
+                              className={cn(
+                                "rounded-2xl border p-3 shadow-[0_10px_30px_rgba(15,23,42,0.08)] cursor-pointer transition-all hover:shadow-lg",
+                                isUnread
+                                  ? "border-[#1a73e8]/50 bg-[#e8f0fe]/50 dark:border-blue-500/50 dark:bg-blue-900/20"
+                                  : "border-console-stroke bg-white/80 dark:border-slate-800 dark:bg-slate-900/60"
+                              )}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <p className={cn(
+                                      "text-sm font-semibold",
+                                      isUnread ? "text-[#1a73e8]" : "text-console-ink"
+                                    )}>
+                                      {notification.title}
+                                    </p>
+                                    {isUnread && (
+                                      <span className="h-2 w-2 rounded-full bg-[#1a73e8] flex-shrink-0" />
+                                    )}
+                                  </div>
+                                  <p className="text-sm text-console-muted line-clamp-2">{notification.message}</p>
+                                  {notification.metadata?.gigName && (
+                                    <p className="text-xs text-console-muted mt-1">
+                                      Gig: {notification.metadata.gigName}
+                                    </p>
+                                  )}
+                                  {notification.metadata?.amount && (
+                                    <p className="text-xs font-semibold text-[#1a73e8] mt-1">
+                                      Amount: ₹{notification.metadata.amount.toLocaleString()}
+                                    </p>
+                                  )}
+                                </div>
+                                <span className="text-xs text-console-muted whitespace-nowrap flex-shrink-0">
+                                  {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
+                                </span>
+                              </div>
+                              {notification.type === 'payment_reminder' && (
+                                <span className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                                  Payment Reminder
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                     <div className="flex items-center justify-between rounded-2xl bg-console-tint px-4 py-3">
                       <div>
-                        <p className="text-sm font-semibold text-console-ink">Play Console style feed</p>
-                        <p className="text-xs text-console-muted">See revenue, ANRs, reviews & QA streaks.</p>
+                        <p className="text-sm font-semibold text-console-ink">Notification Center</p>
+                        <p className="text-xs text-console-muted">Click notifications to mark as read</p>
                       </div>
-                      <Button size="sm" variant="secondary">
-                        View all
-                      </Button>
                     </div>
                   </div>
                 )}
