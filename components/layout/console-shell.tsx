@@ -542,7 +542,7 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
                     ) : notifications.length === 0 ? (
                       <div className="rounded-2xl border border-dashed border-console-stroke bg-white/80 p-8 text-center dark:border-slate-800 dark:bg-slate-900/60">
                         <p className="text-sm font-semibold text-console-ink">No notifications</p>
-                        <p className="text-xs text-console-muted mt-1">You're all caught up!</p>
+                        <p className="text-xs text-console-muted mt-1">You&apos;re all caught up!</p>
                       </div>
                     ) : (
                       <div className="space-y-3 max-h-[500px] overflow-y-auto">
