@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Bell, HelpCircle, Menu, Settings, SunMedium, MoonStar, ChevronRight, LayoutDashboard, CreditCard, History, Users } from 'lucide-react';
+import { Bell, HelpCircle, Menu, Settings, SunMedium, MoonStar, ChevronRight, LayoutDashboard, CreditCard, History, Users, LogOut } from 'lucide-react';
 import { CSSProperties, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/components/auth-provider';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { signOutUser } from '@/lib/firebase-auth';
 
 type NavItem = {
   label: string;
@@ -185,6 +186,17 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
     setThemeMode(mode);
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(THEME_STORAGE_KEY, mode);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOutUser();
+      router.push('/login');
+    } catch (error) {
+      console.error('Error signing out:', error);
+      // Still redirect to login even if signout fails
+      router.push('/login');
     }
   };
 
@@ -399,6 +411,15 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
                 </p>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="ml-2 inline-flex h-10 w-10 items-center justify-center rounded-full text-console-muted transition hover:bg-red-50 hover:text-red-600"
+              aria-label="Logout"
+              title="Logout"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
           </div>
         </div>
         {activePanel && (

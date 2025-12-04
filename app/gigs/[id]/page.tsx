@@ -3,7 +3,7 @@
 import { ComponentProps, ReactNode, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, Copy, CheckCircle2, Eye, Play, XCircle, CreditCard, Smartphone, Edit2, Save, X, Trash2 } from 'lucide-react';
+import { ArrowLeft, Calendar, Copy, CheckCircle2, Eye, Play, XCircle, CreditCard, Smartphone, Edit2, Save, X, Trash2, Users } from 'lucide-react';
 import { format } from 'date-fns';
 
 import { ConsoleShell } from '@/components/layout/console-shell';
@@ -41,7 +41,11 @@ export default function GigDetailPage() {
   const getGigStatus = (g: any) => g?.gigStatus || g?.status || 'draft';
   const getGigTitle = (g: any) => g?.gigName || g?.title || 'Untitled gig';
   const getGigDescription = (g: any) => g?.gigDescription || g?.description || '';
-  const getCurrentTesters = (g: any) => g?.assignedTestersCount ?? g?.currentTesters ?? 0;
+  const getCurrentTesters = (g: any) => {
+    // Always use actual testers count from the testers map/array
+    const testers = getTesters(g);
+    return testers.length;
+  };
   const getRequiredTesters = (g: any) => g?.requiredTestersNumber ?? g?.requiredTesters ?? 0;
   const getPaymentStatus = (g: any) => g?.paymentStatus || 'pending';
   const getCreatedDate = (g: any) => g?.createdDate || g?.createdAt || new Date().toISOString();
@@ -55,9 +59,36 @@ export default function GigDetailPage() {
   };
   const getTesters = (g: any): any[] => {
     if (!g || !g.testers) return [];
-    if (Array.isArray(g.testers)) return g.testers;
+    if (Array.isArray(g.testers)) {
+      // Filter out any null/undefined entries
+      return g.testers.filter((t: any) => t != null);
+    }
     if (typeof g.testers === 'object') {
-      return Object.values(g.testers);
+      // Handle Firestore map structure where keys are testerIds
+      return Object.entries(g.testers)
+        .filter(([_, testerData]: [string, any]) => testerData != null)
+        .map(([testerId, testerData]: [string, any]) => {
+          // Normalize the tester data structure
+          return {
+            id: testerId, // Use the map key as id
+            testerId: testerData.testerId || testerId,
+            email: testerData.testerDetails?.email || testerData.email || '',
+            name: testerData.testerDetails?.name || testerData.name || '',
+            rating: testerData.testerDetails?.rating || testerData.rating || 0,
+            status: testerData.status || 'pending',
+            appOpened: testerData.totalOpenCount > 0 || testerData.appOpened || false,
+            totalOpenCount: testerData.totalOpenCount || 0,
+            totalUsageDuration: testerData.totalUsageDuration || 0,
+            continuousDays: testerData.continuousDays || 0,
+            missedDays: testerData.missedDays || 0,
+            joinedAt: testerData.joinedAt || '',
+            lastUsedAt: testerData.lastUsedAt || '',
+            days: testerData.days || {},
+            deviceSnapshot: testerData.deviceSnapshot || {},
+            // Keep original data for compatibility
+            ...testerData,
+          };
+        });
     }
     return [];
   };
@@ -154,11 +185,49 @@ export default function GigDetailPage() {
     }
   };
 
+  // Helper to convert testers array back to Firestore map structure
+  const testersArrayToMap = (testersArray: any[]): Record<string, any> => {
+    const testersMap: Record<string, any> = {};
+    testersArray.forEach((tester: any) => {
+      const key = tester.testerId || tester.id;
+      // Reconstruct the Firestore structure
+      testersMap[key] = {
+        testerId: key,
+        testerDetails: {
+          email: tester.email,
+          name: tester.name,
+          rating: tester.rating || 0,
+        },
+        status: tester.status,
+        totalOpenCount: tester.totalOpenCount || (tester.appOpened ? 1 : 0),
+        totalUsageDuration: tester.totalUsageDuration || 0,
+        continuousDays: tester.continuousDays || 0,
+        missedDays: tester.missedDays || 0,
+        joinedAt: tester.joinedAt || new Date().toISOString(),
+        lastUsedAt: tester.lastUsedAt || (tester.appOpened ? new Date().toISOString() : ''),
+        days: tester.days || {},
+        deviceSnapshot: tester.deviceSnapshot || {},
+        // Preserve other fields
+        ...(tester.deviceId && { deviceId: tester.deviceId }),
+        ...(tester.installId && { installId: tester.installId }),
+        ...(tester.isEmulator !== undefined && { isEmulator: tester.isEmulator }),
+        ...(tester.isRooted !== undefined && { isRooted: tester.isRooted }),
+      };
+    });
+    return testersMap;
+  };
+
   const persistGig = async (updated: any) => {
     setGig(updated);
     try {
+      // Convert testers array to map if it's an array
+      let testersData = updated.testers;
+      if (Array.isArray(updated.testers)) {
+        testersData = testersArrayToMap(updated.testers);
+      }
+      
       await updateGig(gigId, {
-        testers: updated.testers,
+        testers: testersData,
         assignedTestersCount: getCurrentTesters(updated),
         currentTesters: getCurrentTesters(updated),
         gigStatus: getGigStatus(updated),
@@ -179,17 +248,28 @@ export default function GigDetailPage() {
       return;
     }
     const testers = getTesters(gig);
-    if (testers.some((t: any) => t.email === testerEmail)) {
+    if (testers.some((t: any) => (t.email || t.testerDetails?.email) === testerEmail)) {
       alert('Tester with this email already exists');
       return;
     }
 
+    const testerId = `t${Date.now()}`;
     const newTester = {
-      id: `t${Date.now()}`,
+      id: testerId,
+      testerId: testerId,
       email: testerEmail,
+      name: '',
+      rating: 0,
       status: 'pending',
       appOpened: false,
-      dailyUsage: [],
+      totalOpenCount: 0,
+      totalUsageDuration: 0,
+      continuousDays: 0,
+      missedDays: 0,
+      joinedAt: new Date().toISOString(),
+      lastUsedAt: '',
+      days: {},
+      deviceSnapshot: {},
     };
 
     const updatedTesters = [...testers, newTester];
@@ -215,21 +295,32 @@ export default function GigDetailPage() {
 
   const handleAcceptTester = (testerId: string) => {
     if (!gig) return;
-    const testers = getTesters(gig).map((t: any) =>
-      t.id === testerId ? { ...t, status: 'accepted' as const } : t
-    );
+    const testers = getTesters(gig).map((t: any) => {
+      const tId = t.id || t.testerId;
+      return (tId === testerId) ? { ...t, status: 'active' as const } : t;
+    });
     const updatedGig = { ...gig, testers };
     void persistGig(updatedGig);
   };
 
   const handleToggleAppOpened = (testerId: string) => {
     if (!gig) return;
-    const testers = getTesters(gig).map((t: any) =>
-      t.id === testerId ? { ...t, appOpened: !t.appOpened } : t
-    );
+    const testers = getTesters(gig).map((t: any) => {
+      const tId = t.id || t.testerId;
+      if (tId === testerId) {
+        const newAppOpened = !t.appOpened;
+        return {
+          ...t,
+          appOpened: newAppOpened,
+          totalOpenCount: newAppOpened ? Math.max(1, t.totalOpenCount || 0) : 0,
+          lastUsedAt: newAppOpened ? new Date().toISOString() : t.lastUsedAt,
+        };
+      }
+      return t;
+    });
     
-    // Check if all testers have opened the app and are accepted
-    const allAccepted = testers.length > 0 && testers.every((t: any) => t.status === 'accepted');
+    // Check if all testers have opened the app and are accepted/active
+    const allAccepted = testers.length > 0 && testers.every((t: any) => t.status === 'active' || t.status === 'accepted');
     const allOpened = testers.length > 0 && testers.every((t: any) => t.appOpened);
     const status = getGigStatus(gig);
     
@@ -252,7 +343,10 @@ export default function GigDetailPage() {
 
   const handleRejectTester = (testerId: string) => {
     if (!gig) return;
-    const updatedTesters = getTesters(gig).filter((t: any) => t.id !== testerId);
+    const updatedTesters = getTesters(gig).filter((t: any) => {
+      const tId = t.id || t.testerId;
+      return tId !== testerId;
+    });
     const updatedGig = {
       ...gig,
       testers: updatedTesters,
@@ -265,7 +359,7 @@ export default function GigDetailPage() {
   const handleStartTesting = () => {
     if (!gig) return;
     const testers = getTesters(gig);
-    const allAccepted = testers.length > 0 && testers.every(t => t.status === 'accepted');
+    const allAccepted = testers.length > 0 && testers.every(t => t.status === 'accepted' || t.status === 'active');
     const allOpened = testers.length > 0 && testers.every(t => t.appOpened);
 
     if (!allAccepted) {
@@ -316,7 +410,7 @@ export default function GigDetailPage() {
   const testerProgress =
     requiredTesters > 0 ? (currentTesters / requiredTesters) * 100 : 0;
   const allTestersAccepted =
-    testers.length > 0 && testers.every((t: any) => t.status === 'accepted');
+    testers.length > 0 && testers.every((t: any) => t.status === 'accepted' || t.status === 'active');
   const allTestersOpened =
     testers.length > 0 && testers.every((t: any) => t.appOpened);
   const openedTestersCount = testers.filter((t: any) => t.appOpened).length;
@@ -452,6 +546,63 @@ export default function GigDetailPage() {
 
                 <div className="mt-6 space-y-6">
                   <TabsContent value="testers" className="space-y-4">
+                    {/* Summary Cards */}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Card className="border-2 border-console-stroke bg-gradient-to-br from-white to-[#e8f0fe]/20 shadow-sm">
+                        <CardContent className="p-6">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-sm font-semibold text-console-muted uppercase tracking-wide">Joined Testers</p>
+                              <p className="mt-2 text-3xl font-bold text-[#1a73e8]">
+                                {currentTesters}
+                                <span className="ml-2 text-lg font-normal text-console-muted">/ {requiredTesters || '—'}</span>
+                              </p>
+                              <p className="mt-1 text-xs text-console-muted">
+                                {requiredTesters > 0 
+                                  ? `${requiredTesters - currentTesters} more needed`
+                                  : 'No limit set'}
+                              </p>
+                            </div>
+                            <div className="rounded-full bg-[#e8f0fe] p-4">
+                              <Users className="h-8 w-8 text-[#1a73e8]" />
+                            </div>
+                          </div>
+                          <div className="mt-4">
+                            <Progress value={testerProgress} className="h-2" />
+                          </div>
+                        </CardContent>
+                      </Card>
+
+                      <Card className="border-2 border-console-stroke bg-gradient-to-br from-white to-emerald-50/20 shadow-sm">
+                        <CardContent className="p-6">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-sm font-semibold text-console-muted uppercase tracking-wide">App Opened</p>
+                              <p className="mt-2 text-3xl font-bold text-emerald-600">
+                                {openedTestersCount}
+                                <span className="ml-2 text-lg font-normal text-console-muted">/ {testers.length || 0}</span>
+                              </p>
+                              <p className="mt-1 text-xs text-console-muted">
+                                {openedTestersCount === testers.length && testers.length > 0
+                                  ? 'All testers opened ✓'
+                                  : testers.length > 0
+                                  ? `${testers.length - openedTestersCount} still need to open`
+                                  : 'No testers yet'}
+                              </p>
+                            </div>
+                            <div className="rounded-full bg-emerald-100 p-4">
+                              <Smartphone className="h-8 w-8 text-emerald-600" />
+                            </div>
+                          </div>
+                          {testers.length > 0 && (
+                            <div className="mt-4">
+                              <Progress value={appOpenedProgress} className="h-2" />
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    </div>
+
                     <Card className="border border-console-stroke shadow-none">
                       <CardHeader>
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -493,32 +644,6 @@ export default function GigDetailPage() {
                             </Dialog>
                           )}
                         </div>
-                        <div className="mt-4 space-y-3">
-                          <div>
-                            <div className="mb-1 flex items-center justify-between text-xs">
-                              <span className="text-console-muted">Testers joined</span>
-                              <span className="font-semibold text-console-ink">{currentTesters}/{requiredTesters || '—'}</span>
-                            </div>
-                            <Progress value={testerProgress} className="h-2" />
-                          </div>
-                          {testers.length > 0 && (
-                            <div>
-                              <div className="mb-1 flex items-center justify-between text-xs">
-                                <span className="flex items-center gap-1.5 text-console-muted">
-                                  <Smartphone className="h-3.5 w-3.5" />
-                                  App opened
-                                </span>
-                                <span className="font-semibold text-console-ink">{openedTestersCount}/{testers.length}</span>
-                              </div>
-                              <Progress value={appOpenedProgress} className="h-2" />
-                              <p className="mt-1 text-xs text-console-muted">
-                                {openedTestersCount === testers.length 
-                                  ? 'All testers have opened the app ✓' 
-                                  : `${testers.length - openedTestersCount} tester${testers.length - openedTestersCount === 1 ? '' : 's'} still need to open the app`}
-                              </p>
-                            </div>
-                          )}
-                        </div>
                       </CardHeader>
                       <CardContent>
                         {testers.length === 0 ? (
@@ -527,17 +652,26 @@ export default function GigDetailPage() {
                           </div>
                         ) : (
                           <div className="space-y-3">
-                            {testers.map((tester: any, index: number) => (
+                            {testers.map((tester: any, index: number) => {
+                              const testerKey = tester.id || tester.testerId || `tester-${index}`;
+                              return (
                               <div
-                                key={tester.id}
+                                key={testerKey}
                                 className="group flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-console-stroke bg-white p-5 shadow-sm transition-all duration-300 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-md"
                                 style={{ animationDelay: `${index * 50}ms` }}
                               >
                                 <div className="flex-1">
                                   <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-console-ink">
-                                    {tester.email}
-                                    {tester.status === 'accepted' && (
-                                      <Badge variant="success" className="rounded-full px-3 py-1 font-semibold transition-transform duration-300 group-hover:scale-105">Accepted</Badge>
+                                    <div>
+                                      <div>{tester.email || tester.testerDetails?.email || 'No email'}</div>
+                                      {tester.name && (
+                                        <div className="text-xs font-normal text-console-muted">{tester.name}</div>
+                                      )}
+                                    </div>
+                                    {(tester.status === 'accepted' || tester.status === 'active') && (
+                                      <Badge variant="success" className="rounded-full px-3 py-1 font-semibold transition-transform duration-300 group-hover:scale-105">
+                                        {tester.status === 'active' ? 'Active' : 'Accepted'}
+                                      </Badge>
                                     )}
                                     {tester.status === 'pending' && (
                                       <Badge variant="warning" className="rounded-full px-3 py-1 font-semibold transition-transform duration-300 group-hover:scale-105">Pending</Badge>
@@ -547,30 +681,39 @@ export default function GigDetailPage() {
                                         <Smartphone className="mr-1.5 inline h-3.5 w-3.5" />
                                         App opened
                                       </Badge>
-                                    ) : tester.status === 'accepted' && (
+                                    ) : (tester.status === 'accepted' || tester.status === 'active') && (
                                       <Badge variant="outline" className="rounded-full border-amber-300 bg-amber-50 px-3 py-1 font-semibold text-amber-700">
                                         <Smartphone className="mr-1.5 inline h-3.5 w-3.5" />
                                         App not opened
                                       </Badge>
                                     )}
                                   </div>
-                                  {status === 'testing_started' &&
-                                    tester.dailyUsage && (
+                                  <div className="mt-2 flex flex-wrap gap-4 text-xs text-console-muted">
+                                    {tester.totalOpenCount > 0 && (
+                                      <span>Opened: {tester.totalOpenCount} times</span>
+                                    )}
+                                    {tester.totalUsageDuration > 0 && (
+                                      <span>Usage: {Math.round(tester.totalUsageDuration / 60)} min</span>
+                                    )}
+                                    {tester.continuousDays > 0 && (
+                                      <span>Streak: {tester.continuousDays} days</span>
+                                    )}
+                                    {tester.rating > 0 && (
+                                      <span>Rating: {tester.rating}/5</span>
+                                    )}
+                                  </div>
+                                  {status === 'testing_started' && tester.days && currentDay && (
                                     <p className="mt-2 text-sm font-medium text-console-muted">
                                       Today:{' '}
-                                        <span className={`font-semibold ${
-                                          tester.dailyUsage.find(
-                                            (d: any) => d.day === currentDay
-                                          )?.opened
-                                            ? 'text-emerald-600'
-                                            : 'text-amber-600'
-                                        }`}>
-                                          {tester.dailyUsage.find(
-                                            (d: any) => d.day === currentDay
-                                          )?.opened
-                                            ? 'Active'
-                                            : 'Not active'}
-                                        </span>
+                                      <span className={`font-semibold ${
+                                        tester.days[new Date().toISOString().split('T')[0]]?.openTimes?.length > 0
+                                          ? 'text-emerald-600'
+                                          : 'text-amber-600'
+                                      }`}>
+                                        {tester.days[new Date().toISOString().split('T')[0]]?.openTimes?.length > 0
+                                          ? 'Active'
+                                          : 'Not active'}
+                                      </span>
                                     </p>
                                   )}
                                 </div>
@@ -580,7 +723,7 @@ export default function GigDetailPage() {
                                       <Button
                                         size="sm"
                                         variant="outline"
-                                        onClick={() => handleAcceptTester(tester.id)}
+                                        onClick={() => handleAcceptTester(testerKey)}
                                         className="transition-all duration-300 hover:scale-105 hover:bg-emerald-50 hover:border-emerald-300"
                                       >
                                         <CheckCircle2 className="mr-2 h-4 w-4" />
@@ -589,7 +732,7 @@ export default function GigDetailPage() {
                                       <Button
                                         size="sm"
                                         variant="destructive"
-                                        onClick={() => handleRejectTester(tester.id)}
+                                        onClick={() => handleRejectTester(testerKey)}
                                         className="transition-all duration-300 hover:scale-105"
                                       >
                                         <XCircle className="mr-2 h-4 w-4" />
@@ -597,11 +740,11 @@ export default function GigDetailPage() {
                                       </Button>
                                     </>
                                   )}
-                                  {tester.status === 'accepted' && (
+                                  {(tester.status === 'accepted' || tester.status === 'active') && (
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      onClick={() => handleToggleAppOpened(tester.id)}
+                                      onClick={() => handleToggleAppOpened(testerKey)}
                                       className={tester.appOpened 
                                         ? "border-2 border-emerald-300 bg-emerald-50 font-semibold text-emerald-700 transition-all duration-300 hover:scale-105 hover:bg-emerald-100" 
                                         : "border-2 border-amber-300 bg-amber-50 font-semibold text-amber-700 transition-all duration-300 hover:scale-105 hover:bg-amber-100"}
@@ -612,7 +755,8 @@ export default function GigDetailPage() {
                                   )}
                                 </div>
                               </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </CardContent>
@@ -633,9 +777,16 @@ export default function GigDetailPage() {
                             {Array.from({ length: 14 }, (_, i) => {
                               const day = i + 1;
                               const isActive = day <= currentDay!;
-                              const activeTesters = testers.filter((t: any) =>
-                                t.dailyUsage?.find((d: any) => d.day === day && d.opened)
-                              ).length;
+                              // Calculate date for this day
+                              const startDate = gig?.startDate ? new Date(gig.startDate) : new Date();
+                              const dayDate = new Date(startDate);
+                              dayDate.setDate(dayDate.getDate() + day - 1);
+                              const dateKey = dayDate.toISOString().split('T')[0];
+                              
+                              const activeTesters = testers.filter((t: any) => {
+                                const dayData = t.days?.[dateKey];
+                                return dayData && dayData.openTimes && dayData.openTimes.length > 0;
+                              }).length;
 
                               return (
                                 <div
@@ -659,21 +810,27 @@ export default function GigDetailPage() {
                                   {isActive && (
                                     <div className="mt-3 space-y-2">
                                       {testers.map((tester: any) => {
-                                        const dayUsage = tester.dailyUsage?.find(
-                                          (d: any) => d.day === day
-                                        );
+                                        const dayData = tester.days?.[dateKey];
+                                        const hasOpened = dayData && dayData.openTimes && dayData.openTimes.length > 0;
                                         return (
                                           <div
-                                            key={tester.id}
+                                            key={tester.id || tester.testerId}
                                             className="flex flex-wrap items-center justify-between rounded-2xl bg-white px-3 py-2 text-sm"
                                           >
-                                            <span className="font-medium">{tester.email}</span>
+                                            <span className="font-medium">{tester.email || tester.testerDetails?.email || 'Unknown'}</span>
                                             <div className="flex flex-wrap items-center gap-4 text-console-muted">
-                                              {dayUsage?.opened ? (
+                                              {hasOpened ? (
                                                 <>
                                                   <span className="text-[#188038]">✓ Opened</span>
-                                                  <span>{dayUsage.screenshots} screenshots</span>
-                                                  <span>{dayUsage.usageTime} min</span>
+                                                  {dayData.openTimes && (
+                                                    <span>{dayData.openTimes.length} open{dayData.openTimes.length !== 1 ? 's' : ''}</span>
+                                                  )}
+                                                  {dayData.usageDuration && (
+                                                    <span>{Math.round(dayData.usageDuration / 60)} min</span>
+                                                  )}
+                                                  {dayData.heartbeatCount !== undefined && (
+                                                    <span>{dayData.heartbeatCount} heartbeats</span>
+                                                  )}
                                                 </>
                                               ) : (
                                                 <span className="text-[#d93025]">Not opened</span>

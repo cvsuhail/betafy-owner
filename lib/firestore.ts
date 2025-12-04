@@ -62,21 +62,24 @@ export async function createOrUpdateUser(userData: {
       displayName: userData.displayName || null,
       photoURL: userData.photoURL || null,
       provider: userData.provider || 'email',
+      role: 'OWNER', // All users in this app are owners
       createdAt: userDoc.exists() ? userDoc.data().createdAt : new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
     if (userDoc.exists()) {
-      // Update existing user
+      // Update existing user - preserve role if it exists, otherwise set to OWNER
+      const existingData = userDoc.data();
       await updateDoc(userRef, {
         email: userData.email,
         displayName: userData.displayName || null,
         photoURL: userData.photoURL || null,
-        provider: userData.provider || userDoc.data().provider,
+        provider: userData.provider || existingData.provider,
+        role: existingData.role || 'OWNER', // Preserve existing role or set to OWNER
         updatedAt: new Date().toISOString(),
       });
     } else {
-      // Create new user
+      // Create new user with OWNER role
       await setDoc(userRef, userPayload);
     }
   } catch (error) {
