@@ -74,18 +74,21 @@ export default function PaymentPage() {
           </Button>
         }
       >
-        <Card className="max-w-xl">
-          <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#1e8e3e] text-white">
-              <CheckCircle2 className="h-8 w-8" />
+        <Card className="max-w-xl mx-auto shadow-[0_20px_60px_rgba(60,64,67,0.08)]">
+          <CardContent className="flex flex-col items-center gap-6 py-12 text-center">
+            <div className="relative">
+              <div className="absolute inset-0 animate-ping rounded-full bg-emerald-400 opacity-20" />
+              <div className="relative flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg">
+                <CheckCircle2 className="h-10 w-10" />
+              </div>
             </div>
-            <div>
-              <h2 className="text-2xl font-semibold text-console-ink">Payment successful</h2>
-              <p className="text-sm text-console-muted">
+            <div className="space-y-2">
+              <h2 className="text-3xl font-bold text-console-ink">Payment successful</h2>
+              <p className="text-base text-console-muted">
                 Your gig is now active. Testers can start joining immediately.
               </p>
             </div>
-            <Button asChild>
+            <Button size="lg" className="mt-4" asChild>
               <Link href={`/gigs/${gigId}`}>View gig details</Link>
             </Button>
           </CardContent>
@@ -109,22 +112,25 @@ export default function PaymentPage() {
       }
     >
       <div className="grid gap-6 lg:grid-cols-[2fr,1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Review and confirm</CardTitle>
-            <CardDescription>Simulate payment to activate your testing gig</CardDescription>
+        <Card className="shadow-[0_20px_60px_rgba(60,64,67,0.08)]">
+          <CardHeader className="bg-gradient-to-r from-white to-[#e8f0fe]/20">
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <CreditCard className="h-6 w-6 text-[#1a73e8]" />
+              Review and confirm
+            </CardTitle>
+            <CardDescription className="mt-2 text-base">Simulate payment to activate your testing gig</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="rounded-2xl border border-console-stroke bg-console-tint p-4">
-              <h3 className="text-lg font-semibold text-console-ink">{gig.gigName || gig.title}</h3>
-              <p className="text-sm text-console-muted">{gig.gigDescription || gig.description}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
+            <div className="rounded-2xl border-2 border-console-stroke bg-gradient-to-br from-[#e8f0fe] to-[#d2e3fc] p-5 shadow-sm">
+              <h3 className="text-xl font-bold text-console-ink">{gig.gigName || gig.title}</h3>
+              <p className="mt-2 text-sm font-medium text-console-muted">{gig.gigDescription || gig.description}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
                 {gig.techStack ? (
-                  <Badge variant="secondary">{gig.techStack}</Badge>
+                  <Badge variant="secondary" className="rounded-full px-3 py-1 font-semibold">{gig.techStack}</Badge>
                 ) : (
                   Array.isArray(gig.techStack) &&
                   gig.techStack.map((tech: string) => (
-                    <Badge key={tech} variant="secondary">
+                    <Badge key={tech} variant="secondary" className="rounded-full px-3 py-1 font-semibold">
                       {tech}
                     </Badge>
                   ))
@@ -132,26 +138,26 @@ export default function PaymentPage() {
               </div>
             </div>
 
-            <div className="space-y-3 rounded-2xl border border-console-stroke p-4">
+            <div className="space-y-4 rounded-2xl border-2 border-console-stroke bg-white p-5 shadow-sm">
               <SummaryRow
                 label="Required testers"
                 value={(gig.requiredTestersNumber || gig.requiredTesters || 0).toString()}
               />
               <SummaryRow label="Payment amount" value={`$${gig.gigAmount || gig.paymentAmount || 0}`} />
-              <div className="flex items-center justify-between border-t border-console-stroke pt-3 text-lg font-semibold text-console-ink">
+              <div className="flex items-center justify-between border-t-2 border-console-stroke bg-gradient-to-r from-[#e8f0fe] to-transparent pt-4 text-xl font-bold text-console-ink">
                 <span>Total</span>
-                <span className="text-[#1a73e8]">${gig.gigAmount || gig.paymentAmount || 0}</span>
+                <span className="text-2xl text-[#1a73e8]">${gig.gigAmount || gig.paymentAmount || 0}</span>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-console-stroke bg-white p-4">
-              <div className="flex items-start gap-3">
-                <div className="rounded-full bg-console-tint p-2">
-                  <CreditCard className="h-5 w-5 text-[#1a73e8]" />
+            <div className="rounded-2xl border-2 border-[#1a73e8]/20 bg-gradient-to-br from-[#e8f0fe] to-[#d2e3fc] p-5 shadow-sm">
+              <div className="flex items-start gap-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#1a73e8] text-white shadow-md">
+                  <CreditCard className="h-6 w-6" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-console-ink">Demo payment</h4>
-                  <p className="text-sm text-console-muted">
+                  <h4 className="font-bold text-console-ink">Demo payment</h4>
+                  <p className="mt-1 text-sm font-medium text-console-muted">
                     This is a sandbox workflow. Select &quot;Pay now&quot; to simulate a successful payment and unlock the gig.
                   </p>
                 </div>
@@ -159,18 +165,18 @@ export default function PaymentPage() {
             </div>
 
             <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-              <Button type="button" variant="outline" className="flex-1" asChild>
+              <Button type="button" variant="outline" className="flex-1 transition-all duration-300 hover:scale-105" asChild>
                 <Link href="/dashboard">Cancel</Link>
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="flex-1"
+                className="flex-1 transition-all duration-300 hover:scale-105"
                 asChild
               >
                 <Link href={`/gigs/${gigId}`}>Continue without payment</Link>
               </Button>
-              <Button onClick={handlePayment} className="flex-1" disabled={isProcessing}>
+              <Button onClick={handlePayment} className="flex-1 transition-all duration-300 hover:scale-105 hover:shadow-lg" disabled={isProcessing} size="lg">
                 <CreditCard className="mr-2 h-4 w-4" />
                 {isProcessing ? 'Processing...' : 'Pay now'}
               </Button>
@@ -178,15 +184,20 @@ export default function PaymentPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>What happens next</CardTitle>
+        <Card className="shadow-[0_20px_60px_rgba(60,64,67,0.08)]">
+          <CardHeader className="bg-gradient-to-r from-white to-[#e8f0fe]/20">
+            <CardTitle className="flex items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1a73e8] text-white text-sm">→</span>
+              What happens next
+            </CardTitle>
             <CardDescription>Billing and release readiness checklist</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm text-console-muted">
-            <p className="rounded-2xl border border-console-stroke bg-console-tint p-3 text-console-ink">
-              Payment activates the gig and moves it into the recruiting state so testers can join immediately.
-            </p>
+            <div className="rounded-2xl border-2 border-[#1a73e8]/20 bg-gradient-to-br from-[#e8f0fe] to-[#d2e3fc] p-4 shadow-sm">
+              <p className="font-semibold text-console-ink">
+                Payment activates the gig and moves it into the recruiting state so testers can join immediately.
+              </p>
+            </div>
             <SummaryRow label="Gig status" value="Active (recruiting)" />
             {gig.invitationLink && <SummaryRow label="Invitation link" value={gig.invitationLink} compact />}
           </CardContent>
@@ -198,9 +209,9 @@ export default function PaymentPage() {
 
 function SummaryRow({ label, value, compact = false }: { label: string; value: string; compact?: boolean }) {
   return (
-    <div className={`flex flex-col gap-1 ${compact ? '' : 'text-base'}`}>
-      <span className="text-xs font-semibold uppercase tracking-wide text-console-muted">{label}</span>
-      <span className="text-console-ink">{value}</span>
+    <div className={`group rounded-2xl border border-console-stroke bg-white p-4 transition-all duration-300 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-sm ${compact ? '' : 'text-base'}`}>
+      <span className="text-xs font-bold uppercase tracking-wide text-console-muted">{label}</span>
+      <span className="mt-1 block font-semibold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">{value}</span>
     </div>
   );
 }

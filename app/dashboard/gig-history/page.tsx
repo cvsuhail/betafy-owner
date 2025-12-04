@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
-import { Activity, Clock, ShieldCheck, Users } from 'lucide-react';
+import { Activity, Clock, History, ShieldCheck, Users } from 'lucide-react';
 
 import { ConsoleShell } from '@/components/layout/console-shell';
 import { Badge } from '@/components/ui/badge';
@@ -84,66 +84,87 @@ export default function GigHistoryPage() {
         </Card>
 
         {gigs.length === 0 ? (
-          <Card className="rounded-3xl border border-dashed border-console-stroke bg-white p-8 text-center">
-            <p className="text-base font-semibold text-console-ink">No gigs yet</p>
-            <p className="mt-1 text-sm text-console-muted">
+          <Card className="rounded-3xl border border-dashed border-console-stroke bg-gradient-to-br from-console-tint to-white p-12 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#e8f0fe]">
+              <History className="h-8 w-8 text-[#1a73e8]" />
+            </div>
+            <p className="text-lg font-bold text-console-ink">No gigs yet</p>
+            <p className="mt-2 text-sm text-console-muted">
               Once you launch a gig, its history will appear here with progress and payment details.
             </p>
           </Card>
         ) : (
           <Card className="rounded-3xl border border-console-stroke bg-white shadow-[0_18px_45px_rgba(60,64,67,0.08)]">
-            <CardHeader className="border-b border-console-stroke/70 pb-4">
+            <CardHeader className="border-b border-console-stroke/70 bg-gradient-to-r from-white to-[#e8f0fe]/20 pb-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <CardTitle className="text-base font-semibold text-console-ink">Gig overview</CardTitle>
-                  <CardDescription>
+                  <CardTitle className="text-lg font-bold text-console-ink">Gig overview</CardTitle>
+                  <CardDescription className="mt-1">
                     {gigs.length} gig{gigs.length === 1 ? '' : 's'} · sorted by most recent first
                   </CardDescription>
                 </div>
-                <Badge variant="outline" className="gap-1 text-xs">
-                  <Activity className="h-3 w-3" />
+                <Badge variant="outline" className="gap-1.5 rounded-full border-[#1a73e8]/30 bg-[#e8f0fe] px-3 py-1.5 text-xs font-semibold text-[#1a73e8]">
+                  <Activity className="h-3.5 w-3.5" />
                   Lifetime history
                 </Badge>
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="divide-y divide-console-stroke/70">
+              <div className="divide-y divide-console-stroke/50">
                 {gigs
                   .slice()
                   .sort(
                     (a, b) =>
                       new Date(getCreatedDate(b)).getTime() - new Date(getCreatedDate(a)).getTime()
                   )
-                  .map(gig => {
+                  .map((gig, index) => {
                     const statusKey = getGigStatus(gig);
                     const statusMeta =
                       STATUS_TONE[statusKey] ?? STATUS_TONE.draft;
                     const progress = getGigProgress(gig);
+                    const testerProgress = getRequiredTesters(gig) > 0 
+                      ? (getCurrentTesters(gig) / getRequiredTesters(gig)) * 100 
+                      : 0;
 
                     return (
                       <div
                         key={gig.id || gig.firestoreId}
-                        className="grid gap-4 px-5 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.2fr)]"
+                        className="group grid gap-4 bg-white px-5 py-5 transition-all duration-300 hover:bg-[#e8f0fe]/30 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.2fr)]"
+                        style={{ animationDelay: `${index * 50}ms` }}
                       >
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-semibold text-console-ink">
+                            <p className="truncate text-base font-bold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">
                               {getGigTitle(gig)}
                             </p>
-                            <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                            <Badge variant={statusMeta.variant} className="transition-transform duration-300 group-hover:scale-105">{statusMeta.label}</Badge>
                           </div>
-                          <p className="text-xs text-console-muted">{statusMeta.tone}</p>
-                          <p className="text-[11px] font-medium text-[#1a73e8]">
+                          <p className="text-xs font-medium text-console-muted">{statusMeta.tone}</p>
+                          <p className="text-[11px] font-semibold text-[#1a73e8]">
                             Gig ID · {gig.gigId || gig.id || 'unlinked'}
                           </p>
+                          {getRequiredTesters(gig) > 0 && (
+                            <div className="mt-2">
+                              <div className="mb-1 flex items-center justify-between text-xs">
+                                <span className="text-console-muted">Progress</span>
+                                <span className="font-semibold text-console-ink">{Math.round(testerProgress)}%</span>
+                              </div>
+                              <div className="h-1.5 overflow-hidden rounded-full bg-console-tint">
+                                <div 
+                                  className="h-full rounded-full bg-gradient-to-r from-[#1a73e8] to-[#4285f4] transition-all duration-500"
+                                  style={{ width: `${testerProgress}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-4 text-xs text-console-muted">
-                          <div className="flex items-center gap-2">
-                            <Users className="h-4 w-4" />
-                            {getCurrentTesters(gig)}/{getRequiredTesters(gig)} testers
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-console-muted">
+                          <div className="flex items-center gap-2 rounded-full bg-[#e8f0fe] px-3 py-1.5">
+                            <Users className="h-4 w-4 text-[#1a73e8]" />
+                            <span className="font-semibold text-console-ink">{getCurrentTesters(gig)}/{getRequiredTesters(gig)}</span>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 rounded-full bg-console-tint px-3 py-1.5">
                             <Clock className="h-4 w-4" />
                             {getEndDate(gig)
                               ? `${format(new Date(getCreatedDate(gig)), 'MMM dd')}–${format(
@@ -152,19 +173,22 @@ export default function GigHistoryPage() {
                                 )}`
                               : `Created ${format(new Date(getCreatedDate(gig)), 'MMM dd, yyyy')}`}
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 rounded-full bg-console-tint px-3 py-1.5">
                             <ShieldCheck className="h-4 w-4" />
-                            {(progress * 100).toFixed(0)}% cycle progress
+                            {(progress * 100).toFixed(0)}% cycle
                           </div>
                         </div>
 
-                        <div className="flex flex-col items-start gap-1 text-xs sm:items-end">
-                          <span className="rounded-full bg-console-tint px-3 py-1 font-medium text-console-ink">
+                        <div className="flex flex-col items-start gap-2 text-xs sm:items-end">
+                          <span className={`rounded-full px-3 py-1.5 font-semibold ${
+                            getPaymentStatus(gig) === 'paid' || getPaymentStatus(gig) === 'completed'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}>
                             Payment {getPaymentStatus(gig)}
                           </span>
                           <span className="text-[11px] text-console-muted">
-                            Last updated{' '}
-                            {format(
+                            Updated {format(
                               new Date(gig.updatedDate || gig.updatedAt || getCreatedDate(gig)),
                               'MMM dd, yyyy'
                             )}
@@ -181,6 +205,7 @@ export default function GigHistoryPage() {
     </ConsoleShell>
   );
 }
+
 
 
 

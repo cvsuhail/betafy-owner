@@ -111,10 +111,15 @@ export default function CreateGigPage() {
       }
     >
       <div className="grid gap-6 lg:grid-cols-[2fr,1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Set up a new testing gig</CardTitle>
-            <CardDescription>Provide release context so testers know what to verify</CardDescription>
+        <Card className="shadow-[0_20px_60px_rgba(60,64,67,0.08)]">
+          <CardHeader className="bg-gradient-to-r from-white to-[#e8f0fe]/20">
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1a73e8] text-white">
+                <span className="text-lg">+</span>
+              </span>
+              Set up a new testing gig
+            </CardTitle>
+            <CardDescription className="mt-2 text-base">Provide release context so testers know what to verify</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6" id="createGigForm">
@@ -160,19 +165,19 @@ export default function CreateGigPage() {
                             selectTech();
                           }
                         }}
-                        className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-sm font-medium transition ${
+                        className={`group relative flex items-center justify-between rounded-2xl border-2 px-5 py-4 text-sm font-semibold transition-all duration-300 ${
                           isSelected
-                            ? 'border-[#1a73e8] bg-[#e8f0fe] text-[#174ea6]'
-                            : 'border-console-stroke text-console-muted hover:bg-console-tint'
+                            ? 'border-[#1a73e8] bg-gradient-to-br from-[#e8f0fe] to-[#d2e3fc] text-[#174ea6] shadow-md scale-105'
+                            : 'border-console-stroke text-console-muted hover:border-[#1a73e8]/50 hover:bg-console-tint hover:scale-[1.02]'
                         }`}
                         aria-pressed={isSelected}
                       >
-                        {tech}
+                        <span className="transition-transform duration-300 group-hover:translate-x-1">{tech}</span>
                         <span
-                          className={`flex h-5 w-5 items-center justify-center rounded-sm border ${
+                          className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-all duration-300 ${
                             isSelected
-                              ? 'border-[#1a73e8] bg-[#1a73e8] text-white'
-                              : 'border-console-stroke text-transparent'
+                              ? 'border-[#1a73e8] bg-[#1a73e8] text-white shadow-md scale-110'
+                              : 'border-console-stroke text-transparent group-hover:border-[#1a73e8]/50'
                           }`}
                           aria-hidden="true"
                         >
@@ -187,11 +192,11 @@ export default function CreateGigPage() {
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="requiredTesters">Required testers number *</Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-10 w-10 rounded-full px-0"
+                      className="h-12 w-12 rounded-full border-2 px-0 text-lg font-bold transition-all duration-300 hover:scale-110 hover:bg-[#e8f0fe] hover:border-[#1a73e8]"
                       onClick={() => {
                         const next = Math.max(12, requiredTestersNumber - 1);
                         const extraTesters = next - 12;
@@ -199,19 +204,19 @@ export default function CreateGigPage() {
                         setGigAmount(2499 + extraTesters * 149);
                       }}
                     >
-                      -
+                      −
                     </Button>
                     <Input
                       id="requiredTesters"
                       type="number"
-                      className="text-center"
+                      className="h-12 text-center text-lg font-bold border-2"
                       value={requiredTestersNumber}
                       readOnly
                     />
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-10 w-10 rounded-full px-0"
+                      className="h-12 w-12 rounded-full border-2 px-0 text-lg font-bold transition-all duration-300 hover:scale-110 hover:bg-[#e8f0fe] hover:border-[#1a73e8]"
                       onClick={() => {
                         const next = Math.min(30, requiredTestersNumber + 1);
                         const extraTesters = next - 12;
@@ -298,18 +303,23 @@ export default function CreateGigPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Console guidance</CardTitle>
+        <Card className="shadow-[0_20px_60px_rgba(60,64,67,0.08)]">
+          <CardHeader className="bg-gradient-to-r from-white to-[#e8f0fe]/20">
+            <CardTitle className="flex items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1a73e8] text-white text-sm">ℹ</span>
+              Console guidance
+            </CardTitle>
             <CardDescription>Checklist before launching a testing gig</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm text-console-muted">
             <ChecklistItem title="Define success metrics" description="Share what testers should validate (sign-in, payments, performance)." />
             <ChecklistItem title="Upload artifacts" description="Prepare install packages, screenshots, or demo videos for testers." />
             <ChecklistItem title="Align on payouts" description="Ensure payment amount covers the entire 14-day tester engagement." />
-            <p className="rounded-2xl border border-console-stroke bg-console-tint p-4 text-console-ink">
-              Tip: gigs move faster when descriptions highlight critical journeys and edge cases.
-            </p>
+            <div className="rounded-2xl border-2 border-[#1a73e8]/20 bg-gradient-to-br from-[#e8f0fe] to-[#d2e3fc] p-4 shadow-sm">
+              <p className="font-semibold text-console-ink">
+                💡 Tip: gigs move faster when descriptions highlight critical journeys and edge cases.
+              </p>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -319,9 +329,16 @@ export default function CreateGigPage() {
 
 function ChecklistItem({ title, description }: { title: string; description: string }) {
   return (
-    <div className="rounded-2xl border border-console-stroke p-3">
-      <p className="font-semibold text-console-ink">{title}</p>
-      <p className="text-console-muted">{description}</p>
+    <div className="group rounded-2xl border-2 border-console-stroke bg-white p-4 transition-all duration-300 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-md">
+      <div className="flex items-start gap-3">
+        <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e8f0fe] text-[#1a73e8] transition-transform duration-300 group-hover:scale-110">
+          <Check className="h-4 w-4" />
+        </div>
+        <div>
+          <p className="font-bold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">{title}</p>
+          <p className="mt-1 text-sm text-console-muted">{description}</p>
+        </div>
+      </div>
     </div>
   );
 }

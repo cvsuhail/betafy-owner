@@ -84,6 +84,14 @@ export default function DashboardPage() {
   };
   const getGigId = (gig: any) => gig.id || gig.firestoreId || '';
 
+  // Calculate gigs created this week
+  const oneWeekAgo = new Date();
+  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+  const gigsThisWeek = gigs.filter(g => {
+    const createdDate = new Date(getCreatedDate(g));
+    return createdDate >= oneWeekAgo;
+  }).length;
+
   const stats = {
     total: gigs.length,
     active: gigs.filter(g => {
@@ -92,7 +100,9 @@ export default function DashboardPage() {
     }).length,
     completed: gigs.filter(g => getGigStatus(g) === 'completed').length,
     totalTesters: gigs.reduce((sum, g) => sum + getCurrentTesters(g), 0),
+    totalRequiredTesters: gigs.reduce((sum, g) => sum + getRequiredTesters(g), 0),
     pendingPayments: gigs.filter(g => getPaymentStatus(g) === 'pending').length,
+    gigsThisWeek,
   };
 
   const readiness = {
@@ -130,11 +140,14 @@ export default function DashboardPage() {
     );
   }
 
+  const totalPendingActions = readiness.pendingApprovals + stats.pendingPayments;
+  const seatsRemaining = Math.max(0, stats.totalRequiredTesters - stats.totalTesters);
+
   const metricCards = [
     {
       label: 'Active tracks',
       value: stats.active,
-      delta: '+1 this week',
+      delta: stats.gigsThisWeek > 0 ? `+${stats.gigsThisWeek} this week` : '0 this week',
       description: 'Recruiting & testing',
       icon: ShieldCheck,
       badge: 'secondary' as const,
@@ -142,15 +155,15 @@ export default function DashboardPage() {
     {
       label: 'Testers engaged',
       value: stats.totalTesters,
-      delta: '12 seats remaining',
+      delta: `${seatsRemaining} seats remaining`,
       description: 'Across all gigs',
       icon: Users,
       badge: 'outline' as const,
     },
     {
       label: 'Pending actions',
-      value: readiness.pendingApprovals,
-      delta: `${stats.pendingPayments} billing`,
+      value: totalPendingActions,
+      delta: `${readiness.pendingApprovals} approvals, ${stats.pendingPayments} billing`,
       description: 'Approvals & payments',
       icon: AlertTriangle,
       badge: 'warning' as const,
@@ -187,20 +200,26 @@ export default function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-[2fr,1fr]">
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {metricCards.map(metric => (
+            {metricCards.map((metric, index) => (
               <div
                 key={metric.label}
-                className="rounded-3xl border border-console-stroke bg-white p-5 shadow-[0_15px_40px_rgba(60,64,67,0.08)]"
+                className="group relative overflow-hidden rounded-3xl border border-console-stroke bg-white p-6 shadow-[0_15px_40px_rgba(60,64,67,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(60,64,67,0.12)]"
+                style={{ animationDelay: `${index * 100}ms` }}
               >
-                <div className="flex items-center justify-between text-xs font-semibold uppercase text-console-muted">
-                  {metric.label}
-                  <metric.icon className="h-4 w-4 text-console-muted" />
+                <div className="absolute inset-0 bg-gradient-to-br from-[#e8f0fe]/0 via-[#e8f0fe]/0 to-[#e8f0fe]/30 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                <div className="relative">
+                  <div className="flex items-center justify-between text-xs font-semibold uppercase text-console-muted">
+                    {metric.label}
+                    <div className="rounded-full bg-[#e8f0fe] p-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
+                      <metric.icon className="h-4 w-4 text-[#1a73e8]" />
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-baseline gap-3">
+                    <span className="text-4xl font-bold text-[#174ea6] transition-transform duration-300 group-hover:scale-105">{metric.value}</span>
+                    <Badge variant={metric.badge} className="transition-transform duration-300 group-hover:scale-105">{metric.delta}</Badge>
+                  </div>
+                  <p className="mt-3 text-sm text-console-muted">{metric.description}</p>
                 </div>
-                <div className="mt-4 flex items-baseline gap-3">
-                  <span className="text-3xl font-semibold text-[#174ea6]">{metric.value}</span>
-                  <Badge variant={metric.badge}>{metric.delta}</Badge>
-                </div>
-                <p className="mt-2 text-sm text-console-muted">{metric.description}</p>
               </div>
             ))}
           </div>
@@ -229,44 +248,67 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              {gigs.map(gig => {
+              {gigs.map((gig, index) => {
                 const status = getGigStatus(gig);
                 const meta = STATUS_META[status] || STATUS_META['draft'];
                 const gigId = getGigId(gig);
                 const progress = gig.gigProgress !== undefined ? Math.round(gig.gigProgress * 14) : gig.currentDay;
+                const testerProgress = getRequiredTesters(gig) > 0 
+                  ? (getCurrentTesters(gig) / getRequiredTesters(gig)) * 100 
+                  : 0;
                 
                 return (
                   <Link
                     key={gigId}
                     href={`/gigs/${gigId}`}
-                    className="flex flex-col gap-4 rounded-3xl border border-console-stroke bg-white p-5 shadow-[0_10px_30px_rgba(32,33,36,0.08)] transition hover:-translate-y-0.5"
+                    className="group relative flex flex-col gap-4 overflow-hidden rounded-3xl border border-console-stroke bg-white p-6 shadow-[0_10px_30px_rgba(32,33,36,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(32,33,36,0.15)]"
+                    style={{ animationDelay: `${index * 50}ms` }}
                   >
-                    <div className="flex flex-wrap items-center gap-3">
-                      <p className="text-lg font-semibold text-console-ink">{getGigTitle(gig)}</p>
-                      <Badge variant={meta.badge}>{meta.label}</Badge>
-                      <span className="text-sm text-console-muted">{meta.description}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-6 text-sm text-console-muted">
-                      <div className="flex items-center gap-2">
-                        <Users className="h-4 w-4" />
-                        {getCurrentTesters(gig)}/{getRequiredTesters(gig)} testers
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#e8f0fe]/0 via-transparent to-[#e8f0fe]/20 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                    <div className="relative">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <p className="text-xl font-bold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">{getGigTitle(gig)}</p>
+                        <Badge variant={meta.badge} className="transition-transform duration-300 group-hover:scale-105">{meta.label}</Badge>
+                        <span className="text-sm text-console-muted">{meta.description}</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4" />
-                        {progress ? `Day ${progress}/14` : 'Waiting to start'}
+                      <div className="mt-4 flex flex-wrap items-center gap-6 text-sm text-console-muted">
+                        <div className="flex items-center gap-2 rounded-full bg-[#e8f0fe] px-3 py-1.5 transition-colors duration-300 group-hover:bg-[#d2e3fc]">
+                          <Users className="h-4 w-4 text-[#1a73e8]" />
+                          <span className="font-medium text-console-ink">{getCurrentTesters(gig)}/{getRequiredTesters(gig)}</span>
+                          <span className="text-console-muted">testers</span>
+                        </div>
+                        <div className="flex items-center gap-2 rounded-full bg-console-tint px-3 py-1.5">
+                          <Clock className="h-4 w-4" />
+                          {progress ? `Day ${progress}/14` : 'Waiting to start'}
+                        </div>
+                        <div className="flex items-center gap-2 rounded-full bg-console-tint px-3 py-1.5">
+                          <ShieldCheck className="h-4 w-4" />
+                          Payment {getPaymentStatus(gig) === 'paid' || getPaymentStatus(gig) === 'completed' ? 'cleared' : 'pending'}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <ShieldCheck className="h-4 w-4" />
-                        Payment {getPaymentStatus(gig) === 'paid' || getPaymentStatus(gig) === 'completed' ? 'cleared' : 'pending'}
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-sm text-console-muted">
-                      <div>
-                        <p className="font-medium text-console-ink">{getTechStack(gig)}</p>
-                        <p>Created {format(new Date(getCreatedDate(gig)), 'MMM dd, yyyy')}</p>
-                      </div>
-                      <div className="inline-flex items-center text-[#1a73e8]">
-                        View details <ArrowRight className="ml-2 h-4 w-4" />
+                      {getRequiredTesters(gig) > 0 && (
+                        <div className="mt-4">
+                          <div className="mb-1 flex items-center justify-between text-xs">
+                            <span className="text-console-muted">Tester progress</span>
+                            <span className="font-semibold text-console-ink">{Math.round(testerProgress)}%</span>
+                          </div>
+                          <div className="h-2 overflow-hidden rounded-full bg-console-tint">
+                            <div 
+                              className="h-full rounded-full bg-gradient-to-r from-[#1a73e8] to-[#4285f4] transition-all duration-500"
+                              style={{ width: `${testerProgress}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                      <div className="mt-4 flex items-center justify-between border-t border-console-stroke pt-4 text-sm">
+                        <div>
+                          <p className="font-semibold text-console-ink">{getTechStack(gig)}</p>
+                          <p className="text-console-muted">Created {format(new Date(getCreatedDate(gig)), 'MMM dd, yyyy')}</p>
+                        </div>
+                        <div className="inline-flex items-center gap-2 rounded-full bg-[#e8f0fe] px-4 py-2 text-[#1a73e8] transition-all duration-300 group-hover:bg-[#1a73e8] group-hover:text-white">
+                          <span className="font-medium">View details</span>
+                          <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                        </div>
                       </div>
                     </div>
                   </Link>
@@ -282,17 +324,20 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {activityFeed.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-console-stroke bg-white p-8 text-center">
-                  <p className="text-sm text-console-muted">No recent activity</p>
+                <div className="rounded-2xl border border-dashed border-console-stroke bg-gradient-to-br from-console-tint to-white p-8 text-center">
+                  <Activity className="mx-auto h-12 w-12 text-console-muted opacity-50" />
+                  <p className="mt-4 text-sm font-medium text-console-ink">No recent activity</p>
+                  <p className="mt-1 text-xs text-console-muted">Activity will appear here as your gigs progress</p>
                 </div>
               ) : (
-                activityFeed.map(item => (
+                activityFeed.map((item, index) => (
                   <div
                     key={item.id}
-                    className="flex flex-col gap-2 rounded-2xl border border-console-stroke px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="group flex flex-col gap-2 rounded-2xl border border-console-stroke bg-white px-4 py-3 transition-all duration-300 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
+                    style={{ animationDelay: `${index * 100}ms` }}
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-console-ink">{item.title}</p>
+                      <p className="font-semibold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">{item.title}</p>
                       <p className="text-sm text-console-muted">
                         {item.status} • {item.testers}
                       </p>
@@ -306,18 +351,24 @@ export default function DashboardPage() {
         </div>
 
         <div className="space-y-6">
-          <Card className="bg-white">
+          <Card className="bg-white shadow-[0_18px_45px_rgba(60,64,67,0.08)]">
             <CardHeader>
-              <CardTitle>Testing readiness</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-[#1a73e8]" />
+                Testing readiness
+              </CardTitle>
               <CardDescription>Gate checks before launching testing cycles</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <div className="rounded-2xl bg-console-tint p-4">
-                <p className="text-sm font-semibold text-console-muted uppercase">Summary</p>
-                <div className="mt-3 flex items-center gap-4">
-                  <div className="text-4xl font-semibold text-[#174ea6]">{readiness.readyToStart}</div>
-                  <div className="text-sm text-console-muted">
-                    tracks ready to begin <br /> once approvals finish
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#e8f0fe] via-[#e8f0fe] to-[#d2e3fc] p-5 shadow-inner">
+                <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-[#1a73e8]/10 blur-3xl" />
+                <div className="relative">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#1a73e8]">Summary</p>
+                  <div className="mt-3 flex items-center gap-4">
+                    <div className="text-5xl font-bold text-[#174ea6]">{readiness.readyToStart}</div>
+                    <div className="text-sm font-medium text-console-ink">
+                      tracks ready to begin <br /> once approvals finish
+                    </div>
                   </div>
                 </div>
               </div>
@@ -355,12 +406,12 @@ type ReadinessRowProps = {
 
 function ReadinessRow({ title, value, description }: ReadinessRowProps) {
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-console-stroke px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="group flex flex-col gap-2 rounded-2xl border border-console-stroke bg-white px-4 py-3 transition-all duration-300 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <p className="font-semibold text-console-ink">{title}</p>
+        <p className="font-semibold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">{title}</p>
         <p className="text-sm text-console-muted">{description}</p>
       </div>
-      <span className="text-sm font-semibold text-[#174ea6]">{value}</span>
+      <span className="text-sm font-bold text-[#174ea6] transition-transform duration-300 group-hover:scale-105">{value}</span>
     </div>
   );
 }

@@ -127,47 +127,50 @@ export default function PaymentHistoryPage() {
                 No gigs yet. Once you create and pay for a gig, it will appear here.
               </div>
             ) : (
-              <div className="divide-y divide-console-stroke/70">
+              <div className="divide-y divide-console-stroke/50">
                 {gigs
                   .slice()
                   .sort(
                     (a, b) =>
                       new Date(getCreatedDate(b)).getTime() - new Date(getCreatedDate(a)).getTime()
                   )
-                  .map(gig => {
+                  .map((gig, index) => {
                     const status = getPaymentStatus(gig);
                     const amount = getAmount(gig);
 
                     return (
                       <div
                         key={gig.id || gig.firestoreId}
-                        className="grid gap-4 px-5 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]"
+                        className="group grid gap-4 bg-white px-5 py-5 transition-all duration-300 hover:bg-[#e8f0fe]/30 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]"
+                        style={{ animationDelay: `${index * 50}ms` }}
                       >
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <CreditCard className="h-4 w-4 text-console-muted" />
-                            <p className="truncate text-sm font-semibold text-console-ink">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8f0fe] text-[#1a73e8] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
+                              <CreditCard className="h-4 w-4" />
+                            </div>
+                            <p className="truncate text-base font-bold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">
                               {getTitle(gig)}
                             </p>
                           </div>
-                          <p className="text-xs text-console-muted">
+                          <p className="text-xs font-medium text-console-muted">
                             Created {format(new Date(getCreatedDate(gig)), 'MMM dd, yyyy')}
                           </p>
-                          <p className="text-[11px] font-medium text-[#1a73e8]">
+                          <p className="text-[11px] font-semibold text-[#1a73e8]">
                             Gig ID · {gig.gigId || gig.id || 'unlinked'}
                           </p>
                         </div>
 
-                        <div className="flex flex-col justify-center text-sm">
-                          <span className="font-semibold text-console-ink">
+                        <div className="flex flex-col justify-center">
+                          <span className="text-2xl font-bold text-console-ink transition-transform duration-300 group-hover:scale-105">
                             ₹{amount.toLocaleString()}
                           </span>
-                          <span className="text-xs text-console-muted">
+                          <span className="mt-1 text-xs font-medium text-console-muted">
                             Base payout for this testing cycle
                           </span>
                         </div>
 
-                        <div className="flex flex-col items-start gap-1 text-xs sm:items-end">
+                        <div className="flex flex-col items-start gap-2 text-xs sm:items-end">
                           <Badge
                             variant={
                               status === 'paid'
@@ -176,12 +179,12 @@ export default function PaymentHistoryPage() {
                                 ? 'neutral'
                                 : 'warning'
                             }
-                            className="gap-1"
+                            className="gap-1.5 rounded-full px-3 py-1.5 font-semibold transition-transform duration-300 group-hover:scale-105"
                           >
-                            {status === 'paid' && <ArrowUpRight className="h-3 w-3" />}
-                            {status === 'refunded' && <ArrowDownRight className="h-3 w-3" />}
+                            {status === 'paid' && <ArrowUpRight className="h-3.5 w-3.5" />}
+                            {status === 'refunded' && <ArrowDownRight className="h-3.5 w-3.5" />}
                             {status === 'pending' && (
-                              <span className="h-2 w-2 rounded-full bg-amber-500" />
+                              <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
                             )}
                             {status.charAt(0).toUpperCase() + status.slice(1)}
                           </Badge>
@@ -211,32 +214,58 @@ type SummaryTileProps = {
 };
 
 function SummaryTile({ label, value, count, tone }: SummaryTileProps) {
-  const toneClasses: Record<SummaryTone, string> = {
-    success: 'bg-emerald-50 text-emerald-900',
-    warning: 'bg-amber-50 text-amber-900',
-    neutral: 'bg-slate-50 text-slate-900',
+  const toneClasses: Record<SummaryTone, { bg: string; text: string; border: string; iconBg: string }> = {
+    success: { 
+      bg: 'bg-gradient-to-br from-emerald-50 to-emerald-100', 
+      text: 'text-emerald-900', 
+      border: 'border-emerald-200',
+      iconBg: 'bg-emerald-500'
+    },
+    warning: { 
+      bg: 'bg-gradient-to-br from-amber-50 to-amber-100', 
+      text: 'text-amber-900', 
+      border: 'border-amber-200',
+      iconBg: 'bg-amber-500'
+    },
+    neutral: { 
+      bg: 'bg-gradient-to-br from-slate-50 to-slate-100', 
+      text: 'text-slate-900', 
+      border: 'border-slate-200',
+      iconBg: 'bg-slate-500'
+    },
   };
 
+  const config = toneClasses[tone];
+
   return (
-    <div className="rounded-3xl border border-console-stroke bg-white p-4 shadow-[0_10px_30px_rgba(60,64,67,0.06)]">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-console-muted">
-        {label}
-      </p>
-      <div className="mt-3 flex items-baseline gap-2">
-        <span className="text-2xl font-semibold text-console-ink">
-          ₹{value.toLocaleString()}
-        </span>
-        <span className="text-xs text-console-muted">
-          {count} gig{count === 1 ? '' : 's'}
-        </span>
-      </div>
-      <div className={`mt-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] ${toneClasses[tone]}`}>
-        <CreditCard className="h-3 w-3" />
-        Workspace billing signal
+    <div className={`group relative overflow-hidden rounded-3xl border-2 ${config.border} ${config.bg} p-5 shadow-[0_10px_30px_rgba(60,64,67,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_15px_40px_rgba(60,64,67,0.12)]`}>
+      <div className="absolute right-0 top-0 h-24 w-24 rounded-full opacity-20 blur-2xl" style={{ backgroundColor: config.iconBg }} />
+      <div className="relative">
+        <div className="mb-3 flex items-center justify-between">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-console-muted">
+            {label}
+          </p>
+          <div className={`flex h-10 w-10 items-center justify-center rounded-full ${config.iconBg} text-white shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6`}>
+            <CreditCard className="h-5 w-5" />
+          </div>
+        </div>
+        <div className="mt-4 flex items-baseline gap-2">
+          <span className={`text-3xl font-bold ${config.text} transition-transform duration-300 group-hover:scale-105`}>
+            ₹{value.toLocaleString()}
+          </span>
+          <span className="text-xs font-medium text-console-muted">
+            {count} gig{count === 1 ? '' : 's'}
+          </span>
+        </div>
+        <div className={`mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold ${config.text} bg-white/60 backdrop-blur-sm`}>
+          <CreditCard className="h-3 w-3" />
+          Workspace billing signal
+        </div>
       </div>
     </div>
   );
 }
+
 
 
 

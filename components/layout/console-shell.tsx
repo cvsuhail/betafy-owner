@@ -2,25 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import {
-  Bell,
-  HelpCircle,
-  Menu,
-  Settings,
-  ChevronRight,
-  LayoutDashboard,
-  CreditCard,
-  History,
-  Users,
-} from 'lucide-react';
+import { Bell, HelpCircle, Menu, Settings, SunMedium, MoonStar, ChevronRight, LayoutDashboard, CreditCard, History, Users } from 'lucide-react';
 import { CSSProperties, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/components/auth-provider';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
 
 type NavItem = {
   label: string;
@@ -30,8 +18,6 @@ type NavItem = {
   icon?: React.ComponentType<{ className?: string }>;
 };
 
-type PreferenceKey = 'allowSignups' | 'weeklyDigest' | 'autoInvite';
-type OwnerFormField = 'workspaceName' | 'contactEmail' | 'company' | 'tagline';
 type PanelType = 'help' | 'notifications' | 'settings';
 
 const PANEL_OPTIONS: readonly PanelType[] = ['help', 'notifications', 'settings'];
@@ -127,17 +113,15 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
 
   const actionBarRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const [ownerForm, setOwnerForm] = useState<Record<OwnerFormField, string>>({
-    workspaceName: user?.displayName || 'Betafy Owner',
-    contactEmail: userEmail,
-    company: 'Betafy Labs',
-    tagline: 'Invite real users to shape your roadmap.',
-  });
-  const [preferences, setPreferences] = useState<Record<PreferenceKey, boolean>>({
-    allowSignups: true,
-    weeklyDigest: false,
-    autoInvite: true,
-  });
+  const ownerWorkspace = useMemo(
+    () => ({
+      workspaceName: user?.displayName || 'Suhail Cv',
+      contactEmail: userEmail,
+      company: 'Betafy Labs',
+      tagline: 'Invite real users to shape your roadmap.',
+    }),
+    [user?.displayName, userEmail]
+  );
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
 
   const updatePanelQuery = useCallback(
@@ -387,6 +371,23 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
                 <Icon className="h-5 w-5" />
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => handleThemeSelection(themeMode === 'light' ? 'dark' : 'light')}
+              className={cn(
+                'inline-flex h-10 w-10 items-center justify-center rounded-full text-console-muted transition',
+                themeMode === 'dark'
+                  ? 'bg-slate-900 text-amber-300 border border-slate-700'
+                  : 'hover:bg-console-tint'
+              )}
+              aria-label={themeMode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            >
+              {themeMode === 'light' ? (
+                <MoonStar className="h-5 w-5" />
+              ) : (
+                <SunMedium className="h-5 w-5" />
+              )}
+            </button>
             <div className="ml-2 hidden items-center gap-3 rounded-full bg-console-tint px-4 py-1.5 text-sm font-medium text-console-ink sm:flex">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1a73e8] text-white">
                 {userInitials}
@@ -498,34 +499,47 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
                 {activePanel === 'settings' && (
                   <div className="space-y-5">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-console-muted">Owner settings</p>
+                      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-console-muted">
+                        Owner settings
+                      </p>
                       <p className="text-lg font-semibold text-console-ink">Workspace & theme</p>
                     </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {(
-                        [
-                          { label: 'Workspace name', field: 'workspaceName' as OwnerFormField, placeholder: 'Betafy QA' },
-                          { label: 'Contact email', field: 'contactEmail' as OwnerFormField, placeholder: 'owner@betafy.app' },
-                          { label: 'Company', field: 'company' as OwnerFormField, placeholder: 'Betafy Labs' },
-                          { label: 'Tagline', field: 'tagline' as OwnerFormField, placeholder: 'Vetted beta feedback' },
-                        ]
-                      ).map(({ label, field, placeholder }) => (
-                        <div key={field} className="space-y-2">
-                          <Label htmlFor={field}>{label}</Label>
-                          <Input
-                            id={field}
-                            placeholder={placeholder}
-                            value={ownerForm[field]}
-                            onChange={event =>
-                              setOwnerForm(prev => ({
-                                ...prev,
-                                [field]: event.target.value,
-                              }))
-                            }
-                          />
+
+                    {/* Workspace summary */}
+                    <div className="rounded-3xl border border-console-stroke bg-console-tint/60 p-5 shadow-[0_18px_45px_rgba(60,64,67,0.08)] dark:border-slate-800 dark:bg-slate-900/70">
+                      <div className="flex flex-wrap items-start gap-4">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1a73e8] text-base font-semibold text-white shadow-md">
+                          {ownerWorkspace.workspaceName
+                            .split(' ')
+                            .filter(Boolean)
+                            .map(name => name[0])
+                            .join('')
+                            .toUpperCase()}
                         </div>
-                      ))}
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-base font-semibold text-console-ink">
+                              {ownerWorkspace.workspaceName}
+                            </p>
+                            <Badge variant="secondary" className="rounded-full border border-[#1a73e8]/30 bg-[#e8f0fe] text-[11px] font-semibold text-[#1a73e8]">
+                              Owner workspace
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-console-muted">{ownerWorkspace.tagline}</p>
+                          <div className="mt-3 flex flex-wrap gap-3 text-xs">
+                            <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-console-ink shadow-sm dark:bg-slate-900/70">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              {ownerWorkspace.company}
+                            </span>
+                            <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-console-muted shadow-sm dark:bg-slate-900/70">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#1a73e8]" />
+                              {ownerWorkspace.contactEmail}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
+
                     <div className="rounded-2xl border border-console-stroke p-4">
                       <p className="text-sm font-semibold text-console-muted">Theme</p>
                       <div className="mt-3 flex flex-wrap gap-3">
@@ -545,49 +559,6 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
                           </button>
                         ))}
                       </div>
-                    </div>
-                    <div className="space-y-3">
-                      {[
-                        {
-                          id: 'allowSignups' as PreferenceKey,
-                          label: 'Allow new owner signups',
-                          helper: 'Share waitlist form publicly',
-                        },
-                        {
-                          id: 'weeklyDigest' as PreferenceKey,
-                          label: 'Send weekly insights digest',
-                          helper: 'Email snapshots every Monday',
-                        },
-                        {
-                          id: 'autoInvite' as PreferenceKey,
-                          label: 'Auto-invite trusted testers',
-                          helper: 'Instantly add testers with 95%+ rating',
-                        },
-                      ].map(pref => (
-                        <label key={pref.id} className="flex items-start gap-3 rounded-2xl border border-console-stroke/60 p-3">
-                          <Checkbox
-                            id={pref.id}
-                            checked={preferences[pref.id]}
-                            onCheckedChange={value =>
-                              setPreferences(prev => ({
-                                ...prev,
-                                [pref.id]: value === true,
-                              }))
-                            }
-                            className="mt-1 border-[#1a73e8] data-[state=checked]:bg-[#1a73e8]"
-                          />
-                          <div>
-                            <p className="text-sm font-semibold text-console-ink">{pref.label}</p>
-                            <p className="text-xs text-console-muted">{pref.helper}</p>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap justify-end gap-3">
-                      <Button variant="ghost" onClick={closePanel}>
-                        Cancel
-                      </Button>
-                      <Button onClick={closePanel}>Save changes</Button>
                     </div>
                   </div>
                 )}
@@ -625,7 +596,7 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
       </nav>
 
       <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-8 lg:px-8">
-        <aside className="lg:sticky lg:top-24 hidden h-full max-h-[calc(100vh-6rem)] w-full shrink-0 flex-col gap-6 overflow-y-auto rounded-3xl border border-console-stroke bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:flex lg:w-64">
+        <aside className="lg:sticky lg:top-24 lg:self-start hidden h-full max-h-[calc(100vh-6rem)] w-full shrink-0 flex-col gap-6 overflow-y-auto rounded-3xl border border-console-stroke bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:flex lg:w-64">
           {NAV_GROUPS.map(group => (
             <NavGroup key={group.title} group={group} currentPath={currentPath} />
           ))}

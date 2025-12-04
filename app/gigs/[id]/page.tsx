@@ -3,7 +3,7 @@
 import { ComponentProps, ReactNode, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, Copy, CheckCircle2, Eye, Play, XCircle } from 'lucide-react';
+import { ArrowLeft, Calendar, Copy, CheckCircle2, Eye, Play, XCircle, CreditCard, Smartphone, Edit2, Save, X, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 
 import { ConsoleShell } from '@/components/layout/console-shell';
@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getGigById, updateGig } from '@/lib/firestore';
+import { getGigById, updateGig, deleteGig } from '@/lib/firestore';
 
 export default function GigDetailPage() {
   const router = useRouter();
@@ -31,6 +31,11 @@ export default function GigDetailPage() {
   const [gig, setGig] = useState<any | null>(null);
   const [testerEmail, setTesterEmail] = useState('');
   const [loading, setLoading] = useState(true);
+  const [invitationLink, setInvitationLink] = useState('');
+  const [isEditingLink, setIsEditingLink] = useState(false);
+  const [isSavingLink, setIsSavingLink] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Helpers to support both old (local mock) and new (Firestore) gig structures
   const getGigStatus = (g: any) => g?.gigStatus || g?.status || 'draft';
@@ -80,6 +85,7 @@ export default function GigDetailPage() {
           return;
         }
         setGig(foundGig);
+        setInvitationLink(foundGig.invitationLink || '');
       } catch (error) {
         console.error('Error loading gig detail:', error);
         router.push('/dashboard');
@@ -92,11 +98,59 @@ export default function GigDetailPage() {
   }, [gigId, router]);
 
   const handleCopyLink = () => {
-    if (gig?.invitationLink) {
-      navigator.clipboard.writeText(gig.invitationLink);
+    const linkToCopy = invitationLink || gig?.invitationLink;
+    if (linkToCopy) {
+      navigator.clipboard.writeText(linkToCopy);
       alert('Invitation link copied!');
     } else {
       alert('Invitation link is not available yet.');
+    }
+  };
+
+  const handleSaveInvitationLink = async () => {
+    if (!gig) return;
+    
+    // Basic URL validation
+    if (invitationLink && !invitationLink.match(/^https?:\/\/.+/)) {
+      alert('Please enter a valid URL starting with http:// or https://');
+      return;
+    }
+
+    setIsSavingLink(true);
+    try {
+      await updateGig(gigId, {
+        invitationLink: invitationLink || undefined,
+      });
+      const updatedGig = { ...gig, invitationLink };
+      setGig(updatedGig);
+      setIsEditingLink(false);
+      // Show success feedback
+      alert('Invitation link updated successfully!');
+    } catch (error) {
+      console.error('Error updating invitation link:', error);
+      alert('Failed to update invitation link. Please try again.');
+    } finally {
+      setIsSavingLink(false);
+    }
+  };
+
+  const handleCancelEditLink = () => {
+    setInvitationLink(gig?.invitationLink || '');
+    setIsEditingLink(false);
+  };
+
+  const handleDeleteGig = async () => {
+    if (!gig) return;
+    
+    setIsDeleting(true);
+    try {
+      await deleteGig(gigId);
+      // Navigate to dashboard after successful deletion
+      router.push('/dashboard');
+    } catch (error) {
+      console.error('Error deleting gig:', error);
+      alert('Failed to delete gig. Please try again.');
+      setIsDeleting(false);
     }
   };
 
@@ -168,12 +222,31 @@ export default function GigDetailPage() {
     void persistGig(updatedGig);
   };
 
-  const handleMarkAppOpened = (testerId: string) => {
+  const handleToggleAppOpened = (testerId: string) => {
     if (!gig) return;
     const testers = getTesters(gig).map((t: any) =>
-      t.id === testerId ? { ...t, appOpened: true } : t
+      t.id === testerId ? { ...t, appOpened: !t.appOpened } : t
     );
-    const updatedGig = { ...gig, testers };
+    
+    // Check if all testers have opened the app and are accepted
+    const allAccepted = testers.length > 0 && testers.every((t: any) => t.status === 'accepted');
+    const allOpened = testers.length > 0 && testers.every((t: any) => t.appOpened);
+    const status = getGigStatus(gig);
+    
+    let updatedGig: any = { ...gig, testers };
+    
+    // Auto-start testing if all testers are accepted and have opened the app
+    if (allAccepted && allOpened && (status === 'ready_to_test' || status === 'active')) {
+      updatedGig = {
+        ...updatedGig,
+        status: 'testing_started' as const,
+        gigStatus: 'running' as const,
+        startDate: new Date().toISOString(),
+        currentDay: 1,
+        gigProgress: 1 / 14,
+      };
+    }
+    
     void persistGig(updatedGig);
   };
 
@@ -246,9 +319,14 @@ export default function GigDetailPage() {
     testers.length > 0 && testers.every((t: any) => t.status === 'accepted');
   const allTestersOpened =
     testers.length > 0 && testers.every((t: any) => t.appOpened);
+  const openedTestersCount = testers.filter((t: any) => t.appOpened).length;
+  const appOpenedProgress = testers.length > 0 ? (openedTestersCount / testers.length) * 100 : 0;
   const canStartTesting =
     status === 'ready_to_test' && allTestersAccepted && allTestersOpened;
   const currentDay = getCurrentDay(gig);
+  const paymentStatus = getPaymentStatus(gig);
+  const isPaymentPending = paymentStatus === 'pending';
+  const isPaid = paymentStatus === 'paid' || paymentStatus === 'completed';
 
   return (
     <ConsoleShell
@@ -267,31 +345,71 @@ export default function GigDetailPage() {
             <Copy className="mr-2 h-4 w-4" />
             Share invitation
           </Button>
+          <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+            <DialogTrigger asChild>
+              <Button 
+                variant="destructive" 
+                className="bg-red-600 hover:bg-red-700"
+                disabled={isPaid}
+                title={isPaid ? 'Cannot delete paid gigs' : 'Delete gig'}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete gig
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Delete gig</DialogTitle>
+                <DialogDescription>
+                  Are you sure you want to delete &quot;{getGigTitle(gig)}&quot;? This action cannot be undone and will permanently remove all associated data including testers and progress.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex flex-wrap justify-end gap-3 mt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsDeleteDialogOpen(false)}
+                  disabled={isDeleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleDeleteGig}
+                  disabled={isDeleting}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  {isDeleting ? 'Deleting...' : 'Delete gig'}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </>
       }
     >
       <div className="space-y-6">
-        <Card>
-          <CardHeader>
+        <Card className="shadow-[0_20px_60px_rgba(60,64,67,0.08)]">
+          <CardHeader className="bg-gradient-to-r from-white to-[#e8f0fe]/20">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <CardTitle className="text-2xl text-console-ink">{getGigTitle(gig)}</CardTitle>
-                <CardDescription className="text-base text-console-muted">
+              <div className="flex-1">
+                <CardTitle className="text-3xl font-bold text-console-ink">{getGigTitle(gig)}</CardTitle>
+                <CardDescription className="mt-2 text-base text-console-muted">
                   {getGigDescription(gig)}
                 </CardDescription>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {Array.isArray(gig.techStack) ? (
                     gig.techStack.map((tech: string) => (
-                      <Badge key={tech} variant="secondary">
+                      <Badge key={tech} variant="secondary" className="rounded-full px-3 py-1 font-semibold">
                         {tech}
                       </Badge>
                     ))
                   ) : gig.techStack ? (
-                    <Badge variant="secondary">{gig.techStack}</Badge>
+                    <Badge variant="secondary" className="rounded-full px-3 py-1 font-semibold">{gig.techStack}</Badge>
                   ) : null}
                 </div>
               </div>
-              {getStatusBadge(status)}
+              <div className="transition-transform duration-300 hover:scale-105">
+                {getStatusBadge(status)}
+              </div>
             </div>
           </CardHeader>
           <CardContent>
@@ -318,16 +436,16 @@ export default function GigDetailPage() {
 
         <div className="grid gap-6 xl:grid-cols-[2fr,1fr]">
           <div className="space-y-6">
-            <div className="rounded-3xl border border-console-stroke bg-white p-4 shadow-[0_25px_65px_rgba(60,64,67,0.08)]">
+            <div className="rounded-3xl border-2 border-console-stroke bg-white p-6 shadow-[0_25px_65px_rgba(60,64,67,0.08)]">
               <Tabs defaultValue="testers" className="w-full">
-                <TabsList className="grid grid-cols-3 rounded-full bg-console-tint p-1">
-                  <TabsTrigger value="testers" className="rounded-full text-sm">
+                <TabsList className="grid grid-cols-3 rounded-full bg-console-tint p-1.5 shadow-inner">
+                  <TabsTrigger value="testers" className="rounded-full text-sm font-semibold transition-all duration-300 data-[state=active]:bg-[#1a73e8] data-[state=active]:text-white data-[state=active]:shadow-md">
                     Testers
                   </TabsTrigger>
-                  <TabsTrigger value="usage" className="rounded-full text-sm">
+                  <TabsTrigger value="usage" className="rounded-full text-sm font-semibold transition-all duration-300 data-[state=active]:bg-[#1a73e8] data-[state=active]:text-white data-[state=active]:shadow-md">
                     Daily usage
                   </TabsTrigger>
-                  <TabsTrigger value="invitation" className="rounded-full text-sm">
+                  <TabsTrigger value="invitation" className="rounded-full text-sm font-semibold transition-all duration-300 data-[state=active]:bg-[#1a73e8] data-[state=active]:text-white data-[state=active]:shadow-md">
                     Invitation
                   </TabsTrigger>
                 </TabsList>
@@ -375,11 +493,31 @@ export default function GigDetailPage() {
                             </Dialog>
                           )}
                         </div>
-                        <div className="mt-4">
-                          <Progress value={testerProgress} className="h-2" />
-                          <p className="mt-2 text-sm text-console-muted">
-                            {currentTesters} of {requiredTesters || '—'} testers joined
-                          </p>
+                        <div className="mt-4 space-y-3">
+                          <div>
+                            <div className="mb-1 flex items-center justify-between text-xs">
+                              <span className="text-console-muted">Testers joined</span>
+                              <span className="font-semibold text-console-ink">{currentTesters}/{requiredTesters || '—'}</span>
+                            </div>
+                            <Progress value={testerProgress} className="h-2" />
+                          </div>
+                          {testers.length > 0 && (
+                            <div>
+                              <div className="mb-1 flex items-center justify-between text-xs">
+                                <span className="flex items-center gap-1.5 text-console-muted">
+                                  <Smartphone className="h-3.5 w-3.5" />
+                                  App opened
+                                </span>
+                                <span className="font-semibold text-console-ink">{openedTestersCount}/{testers.length}</span>
+                              </div>
+                              <Progress value={appOpenedProgress} className="h-2" />
+                              <p className="mt-1 text-xs text-console-muted">
+                                {openedTestersCount === testers.length 
+                                  ? 'All testers have opened the app ✓' 
+                                  : `${testers.length - openedTestersCount} tester${testers.length - openedTestersCount === 1 ? '' : 's'} still need to open the app`}
+                              </p>
+                            </div>
+                          )}
                         </div>
                       </CardHeader>
                       <CardContent>
@@ -389,33 +527,50 @@ export default function GigDetailPage() {
                           </div>
                         ) : (
                           <div className="space-y-3">
-                            {testers.map((tester: any) => (
+                            {testers.map((tester: any, index: number) => (
                               <div
                                 key={tester.id}
-                                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-console-stroke p-4"
+                                className="group flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-console-stroke bg-white p-5 shadow-sm transition-all duration-300 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-md"
+                                style={{ animationDelay: `${index * 50}ms` }}
                               >
-                                <div>
-                                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-console-ink">
+                                <div className="flex-1">
+                                  <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-console-ink">
                                     {tester.email}
                                     {tester.status === 'accepted' && (
-                                      <Badge variant="success">Accepted</Badge>
+                                      <Badge variant="success" className="rounded-full px-3 py-1 font-semibold transition-transform duration-300 group-hover:scale-105">Accepted</Badge>
                                     )}
                                     {tester.status === 'pending' && (
-                                      <Badge variant="warning">Pending</Badge>
+                                      <Badge variant="warning" className="rounded-full px-3 py-1 font-semibold transition-transform duration-300 group-hover:scale-105">Pending</Badge>
                                     )}
-                                    {tester.appOpened && (
-                                      <Badge variant="secondary">App opened</Badge>
+                                    {tester.appOpened ? (
+                                      <Badge className="rounded-full border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 to-emerald-100 px-3 py-1 font-semibold text-emerald-700 transition-transform duration-300 group-hover:scale-105">
+                                        <Smartphone className="mr-1.5 inline h-3.5 w-3.5" />
+                                        App opened
+                                      </Badge>
+                                    ) : tester.status === 'accepted' && (
+                                      <Badge variant="outline" className="rounded-full border-amber-300 bg-amber-50 px-3 py-1 font-semibold text-amber-700">
+                                        <Smartphone className="mr-1.5 inline h-3.5 w-3.5" />
+                                        App not opened
+                                      </Badge>
                                     )}
                                   </div>
                                   {status === 'testing_started' &&
                                     tester.dailyUsage && (
-                                    <p className="text-sm text-console-muted">
+                                    <p className="mt-2 text-sm font-medium text-console-muted">
                                       Today:{' '}
-                                        {tester.dailyUsage.find(
-                                          (d: any) => d.day === currentDay
-                                        )?.opened
-                                          ? 'Active'
-                                          : 'Not active'}
+                                        <span className={`font-semibold ${
+                                          tester.dailyUsage.find(
+                                            (d: any) => d.day === currentDay
+                                          )?.opened
+                                            ? 'text-emerald-600'
+                                            : 'text-amber-600'
+                                        }`}>
+                                          {tester.dailyUsage.find(
+                                            (d: any) => d.day === currentDay
+                                          )?.opened
+                                            ? 'Active'
+                                            : 'Not active'}
+                                        </span>
                                     </p>
                                   )}
                                 </div>
@@ -426,6 +581,7 @@ export default function GigDetailPage() {
                                         size="sm"
                                         variant="outline"
                                         onClick={() => handleAcceptTester(tester.id)}
+                                        className="transition-all duration-300 hover:scale-105 hover:bg-emerald-50 hover:border-emerald-300"
                                       >
                                         <CheckCircle2 className="mr-2 h-4 w-4" />
                                         Accept
@@ -434,20 +590,24 @@ export default function GigDetailPage() {
                                         size="sm"
                                         variant="destructive"
                                         onClick={() => handleRejectTester(tester.id)}
+                                        className="transition-all duration-300 hover:scale-105"
                                       >
                                         <XCircle className="mr-2 h-4 w-4" />
                                         Reject
                                       </Button>
                                     </>
                                   )}
-                                  {tester.status === 'accepted' && !tester.appOpened && (
+                                  {tester.status === 'accepted' && (
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      onClick={() => handleMarkAppOpened(tester.id)}
+                                      onClick={() => handleToggleAppOpened(tester.id)}
+                                      className={tester.appOpened 
+                                        ? "border-2 border-emerald-300 bg-emerald-50 font-semibold text-emerald-700 transition-all duration-300 hover:scale-105 hover:bg-emerald-100" 
+                                        : "border-2 border-amber-300 bg-amber-50 font-semibold text-amber-700 transition-all duration-300 hover:scale-105 hover:bg-amber-100"}
                                     >
-                                      <Eye className="mr-2 h-4 w-4" />
-                                      Mark app opened
+                                      <Smartphone className="mr-2 h-4 w-4" />
+                                      {tester.appOpened ? 'Mark app closed' : 'Mark app opened'}
                                     </Button>
                                   )}
                                 </div>
@@ -538,26 +698,78 @@ export default function GigDetailPage() {
                   </TabsContent>
 
                   <TabsContent value="invitation">
-                    <Card className="border border-console-stroke shadow-none">
-                      <CardHeader>
-                        <CardTitle>Invitation management</CardTitle>
+                    <Card className="border-2 border-console-stroke shadow-sm">
+                      <CardHeader className="bg-gradient-to-r from-white to-[#e8f0fe]/20">
+                        <CardTitle className="flex items-center gap-2">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1a73e8] text-white text-sm">🔗</span>
+                          Invitation management
+                        </CardTitle>
                         <CardDescription>Share the invitation link with testers</CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-4">
                         <div>
-                          <Label className="mb-2 block">Invitation link</Label>
-                          <div className="flex flex-wrap gap-3">
-                            <Input value={gig.invitationLink} readOnly className="flex-1" />
-                            <Button onClick={handleCopyLink}>
-                              <Copy className="mr-2 h-4 w-4" />
-                              Copy
-                            </Button>
+                          <div className="mb-2 flex items-center justify-between">
+                            <Label className="text-sm font-semibold">Invitation link</Label>
+                            {!isEditingLink && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setIsEditingLink(true)}
+                                className="text-[#1a73e8] hover:bg-[#e8f0fe]"
+                              >
+                                <Edit2 className="mr-1.5 h-3.5 w-3.5" />
+                                Edit
+                              </Button>
+                            )}
                           </div>
+                          <div className="flex flex-wrap gap-3">
+                            <Input
+                              value={invitationLink}
+                              onChange={(e) => setInvitationLink(e.target.value)}
+                              readOnly={!isEditingLink}
+                              placeholder="https://play.google.com/apps/testing/your.app.package"
+                              className={`flex-1 ${!isEditingLink ? 'bg-console-tint' : 'bg-white border-2 border-[#1a73e8]/30 focus:border-[#1a73e8]'}`}
+                            />
+                            {isEditingLink ? (
+                              <>
+                                <Button
+                                  onClick={handleSaveInvitationLink}
+                                  disabled={isSavingLink}
+                                  className="bg-[#1a73e8] hover:bg-[#1558b0]"
+                                >
+                                  <Save className="mr-2 h-4 w-4" />
+                                  {isSavingLink ? 'Saving...' : 'Save'}
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  onClick={handleCancelEditLink}
+                                  disabled={isSavingLink}
+                                >
+                                  <X className="mr-2 h-4 w-4" />
+                                  Cancel
+                                </Button>
+                              </>
+                            ) : (
+                              <Button onClick={handleCopyLink} variant="secondary">
+                                <Copy className="mr-2 h-4 w-4" />
+                                Copy
+                              </Button>
+                            )}
+                          </div>
+                          {isEditingLink && (
+                            <p className="mt-2 text-xs text-console-muted">
+                              Enter a valid URL starting with http:// or https://
+                            </p>
+                          )}
                         </div>
-                        <div className="rounded-2xl border border-console-stroke bg-console-tint p-4 text-sm text-console-muted">
-                          <strong className="text-console-ink">Instructions:</strong> Share this link with testers.
-                          They will provide their email addresses, and you can accept or reject them. Once all testers
-                          are accepted and have opened the app, you can start the testing period.
+                        <div className="rounded-2xl border-2 border-[#1a73e8]/20 bg-gradient-to-br from-[#e8f0fe] to-[#d2e3fc] p-4 text-sm shadow-sm">
+                          <strong className="font-semibold text-console-ink">Instructions:</strong>
+                          <ul className="mt-2 space-y-1.5 text-console-muted">
+                            <li>• Share this link with testers to join your testing program</li>
+                            <li>• Testers will provide their email addresses when they join</li>
+                            <li>• You can accept or reject testers from the Testers tab</li>
+                            <li>• Once all testers are accepted and have opened the app, testing will start automatically</li>
+                          </ul>
                         </div>
                       </CardContent>
                     </Card>
@@ -574,22 +786,39 @@ export default function GigDetailPage() {
                 <CardDescription>Resolve any blockers before starting testing</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                {status === 'ready_to_test' && canStartTesting && (
+                {isPaymentPending && (
+                  <Button 
+                    className="w-full bg-gradient-to-r from-[#1a73e8] to-[#4285f4] hover:from-[#1558b0] hover:to-[#1a73e8] shadow-lg transition-all duration-300 hover:scale-105" 
+                    asChild
+                  >
+                    <Link href={`/gigs/${gigId}/payment`}>
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      Complete Payment
+                    </Link>
+                  </Button>
+                )}
+                {status === 'ready_to_test' && canStartTesting && !isPaymentPending && (
                   <Button onClick={handleStartTesting} className="w-full">
                     <Play className="mr-2 h-4 w-4" />
                     Start testing
                   </Button>
+                )}
+                {isPaymentPending && (
+                  <ActionNotice tone="warning" message="Payment is pending. Complete payment to activate the gig." />
                 )}
                 {status === 'active' &&
                   requiredTesters > 0 &&
                   currentTesters >= requiredTesters && (
                   <ActionNotice tone="warning" message="All testers joined! Accept testers and wait for them to open the app." />
                 )}
-                {status === 'ready_to_test' && !allTestersAccepted && (
+                {status === 'ready_to_test' && !allTestersAccepted && !isPaymentPending && (
                   <ActionNotice tone="info" message="Accept all pending testers to proceed." />
                 )}
-                {status === 'ready_to_test' && allTestersAccepted && !allTestersOpened && (
-                  <ActionNotice tone="info" message="Waiting for all testers to open the app." />
+                {status === 'ready_to_test' && allTestersAccepted && !allTestersOpened && !isPaymentPending && (
+                  <ActionNotice tone="info" message={`Waiting for ${testers.length - openedTestersCount} tester${testers.length - openedTestersCount === 1 ? '' : 's'} to open the app.`} />
+                )}
+                {status === 'ready_to_test' && allTestersAccepted && allTestersOpened && !isPaymentPending && (
+                  <ActionNotice tone="info" message="All testers have opened the app! Testing will start automatically or you can click 'Start testing'." />
                 )}
               </CardContent>
             </Card>
@@ -625,6 +854,21 @@ export default function GigDetailPage() {
                     </span>
                   }
                 />
+                {testers.length > 0 && (
+                  <StatusRow
+                    label="App opened"
+                    value={
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-console-ink">
+                          {openedTestersCount}/{testers.length}
+                        </span>
+                        {openedTestersCount === testers.length && (
+                          <span className="text-emerald-600">✓</span>
+                        )}
+                      </div>
+                    }
+                  />
+                )}
                 {status === 'testing_started' && currentDay && (
                   <StatusRow
                     label="Progress"
@@ -646,9 +890,12 @@ export default function GigDetailPage() {
 
 function SummaryMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-console-stroke bg-white p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-console-muted">{label}</p>
-      <p className="mt-2 text-xl font-semibold text-console-ink">{value}</p>
+    <div className="group relative overflow-hidden rounded-2xl border-2 border-console-stroke bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-md">
+      <div className="absolute inset-0 bg-gradient-to-br from-[#e8f0fe]/0 to-[#e8f0fe]/20 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+      <div className="relative">
+        <p className="text-xs font-bold uppercase tracking-wide text-console-muted">{label}</p>
+        <p className="mt-3 text-2xl font-bold text-console-ink transition-transform duration-300 group-hover:scale-105">{value}</p>
+      </div>
     </div>
   );
 }
@@ -674,5 +921,7 @@ function StatusRow({ label, value }: { label: string; value: ReactNode }) {
     </div>
   );
 }
+
+
 
 

@@ -123,3 +123,4 @@ After deploying rules, test authentication and gig creation to ensure:
 3. Users can only access their own gigs
 
 
+
