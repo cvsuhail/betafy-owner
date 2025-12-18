@@ -44,6 +44,8 @@ const docToData = <T>(doc: QueryDocumentSnapshot<DocumentData>): T => {
 export const gigsCollection = collection(db, 'gigs');
 export const usersCollection = collection(db, 'users');
 export const notificationsCollection = collection(db, 'notifications');
+export const claimCodesCollection = collection(db, 'claimCodes');
+export const installsCollection = collection(db, 'installs');
 
 // User collection operations
 export async function createOrUpdateUser(userData: {
@@ -606,6 +608,274 @@ export async function getUnreadNotificationsCount(ownerId: string): Promise<numb
   } catch (error) {
     console.error('Error getting unread notifications count:', error);
     return 0;
+  }
+}
+
+// Claim Code Operations
+
+/**
+ * Generates a unique claim code in format: XXXX-XXXX
+ * Excludes confusing characters (0, O, I, 1)
+ */
+function generateClaimCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Exclude confusing chars
+  const part1 = Array.from({ length: 4 }, () => 
+    chars[Math.floor(Math.random() * chars.length)]
+  ).join('');
+  const part2 = Array.from({ length: 4 }, () => 
+    chars[Math.floor(Math.random() * chars.length)]
+  ).join('');
+  return `${part1}-${part2}`;
+}
+
+/**
+ * Generate or refresh a claim code for a tester in a gig
+ */
+export async function generateOrRefreshClaimCode(
+  gigId: string,
+  testerId: string,
+  packageName: string
+): Promise<{ claimCode: string; expiresAt: string }> {
+  try {
+    const gigDoc = await getDoc(doc(db, 'gigs', gigId));
+    if (!gigDoc.exists()) {
+      throw new Error('Gig not found');
+    }
+
+    const gigData = gigDoc.data();
+    const testers = gigData.testers || {};
+    
+    // Ensure testers is an object
+    let testersObj: Record<string, any> = {};
+    if (Array.isArray(testers)) {
+      testers.forEach((t: any) => {
+        if (t.testerId) {
+          testersObj[t.testerId] = t;
+        }
+      });
+    } else if (typeof testers === 'object') {
+      testersObj = { ...testers };
+    }
+
+    const testerData = testersObj[testerId];
+    if (!testerData) {
+      throw new Error('Tester not found in gig');
+    }
+
+    // Check if existing claim code is still valid
+    const existingClaimCode = testerData.claimCode;
+    const existingExpiresAt = testerData.claimCodeExpiresAt;
+    
+    if (existingClaimCode && existingExpiresAt) {
+      const expiresAtDate = new Date(existingExpiresAt);
+      if (new Date() < expiresAtDate) {
+        // Still valid, return existing
+        return {
+          claimCode: existingClaimCode,
+          expiresAt: existingExpiresAt,
+        };
+      }
+      
+      // Mark old claim code as used
+      if (existingClaimCode) {
+        try {
+          const oldClaimCodeDoc = await getDoc(doc(db, 'claimCodes', existingClaimCode));
+          if (oldClaimCodeDoc.exists()) {
+            await updateDoc(doc(db, 'claimCodes', existingClaimCode), {
+              used: true,
+              usedAt: new Date().toISOString(),
+            });
+          }
+        } catch (e) {
+          console.warn('Error marking old claim code as used:', e);
+        }
+      }
+    }
+
+    // Generate new claim code
+    const newClaimCode = generateClaimCode();
+    const expiresAt = new Date();
+    expiresAt.setMinutes(expiresAt.getMinutes() + 30); // 30 minutes from now
+
+    // Update tester data with new claim code
+    testersObj[testerId] = {
+      ...testerData,
+      claimCode: newClaimCode,
+      claimCodeExpiresAt: expiresAt.toISOString(),
+    };
+
+    // Store claim code in separate collection for quick lookup
+    await setDoc(doc(db, 'claimCodes', newClaimCode), {
+      gigId: gigData.gigId || gigId,
+      testerId: testerId,
+      packageName: packageName || gigData.appPackageName || '',
+      createdAt: new Date().toISOString(),
+      expiresAt: expiresAt.toISOString(),
+      used: false,
+    });
+
+    // Update gig document
+    await updateDoc(doc(db, 'gigs', gigId), {
+      testers: testersObj,
+      updatedDate: new Date().toISOString(),
+    });
+
+    return {
+      claimCode: newClaimCode,
+      expiresAt: expiresAt.toISOString(),
+    };
+  } catch (error) {
+    console.error('Error generating claim code:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get claim code for a tester (returns null if expired or not found)
+ */
+export async function getClaimCodeForTester(
+  gigId: string,
+  testerId: string
+): Promise<{ claimCode: string; expiresAt: string } | null> {
+  try {
+    const gigDoc = await getDoc(doc(db, 'gigs', gigId));
+    if (!gigDoc.exists()) {
+      return null;
+    }
+
+    const gigData = gigDoc.data();
+    const testers = gigData.testers || {};
+    
+    // Ensure testers is an object
+    let testersObj: Record<string, any> = {};
+    if (Array.isArray(testers)) {
+      testers.forEach((t: any) => {
+        if (t.testerId) {
+          testersObj[t.testerId] = t;
+        }
+      });
+    } else if (typeof testers === 'object') {
+      testersObj = { ...testers };
+    }
+
+    const testerData = testersObj[testerId];
+    if (!testerData) {
+      return null;
+    }
+
+    const claimCode = testerData.claimCode;
+    const expiresAt = testerData.claimCodeExpiresAt;
+
+    if (!claimCode || !expiresAt) {
+      return null;
+    }
+
+    // Check if expired
+    const expiresAtDate = new Date(expiresAt);
+    if (new Date() >= expiresAtDate) {
+      return null; // Expired
+    }
+
+    return {
+      claimCode,
+      expiresAt,
+    };
+  } catch (error) {
+    console.error('Error getting claim code:', error);
+    return null;
+  }
+}
+
+/**
+ * Check if a tester has claimed their install (verified claim code)
+ */
+export async function checkTesterClaimStatus(
+  gigId: string,
+  testerId: string
+): Promise<{
+  isClaimed: boolean;
+  installId?: string;
+  deviceId?: string;
+  claimedAt?: string;
+  claimCodeUsed?: boolean;
+}> {
+  try {
+    // Check if claim code was used
+    const gigDoc = await getDoc(doc(db, 'gigs', gigId));
+    if (!gigDoc.exists()) {
+      return { isClaimed: false };
+    }
+
+    const gigData = gigDoc.data();
+    const testers = gigData.testers || {};
+    
+    let testersObj: Record<string, any> = {};
+    if (Array.isArray(testers)) {
+      testers.forEach((t: any) => {
+        if (t.testerId) {
+          testersObj[t.testerId] = t;
+        }
+      });
+    } else if (typeof testers === 'object') {
+      testersObj = { ...testers };
+    }
+
+    const testerData = testersObj[testerId];
+    if (!testerData) {
+      return { isClaimed: false };
+    }
+
+    const claimCode = testerData.claimCode;
+    if (!claimCode) {
+      return { isClaimed: false };
+    }
+
+    // Check if claim code was used
+    const claimCodeDoc = await getDoc(doc(db, 'claimCodes', claimCode));
+    if (!claimCodeDoc.exists()) {
+      return { isClaimed: false };
+    }
+
+    const claimCodeData = claimCodeDoc.data();
+    const claimCodeUsed = claimCodeData.used === true;
+    const usedByInstallId = claimCodeData.usedByInstallId;
+
+    if (!claimCodeUsed || !usedByInstallId) {
+      return {
+        isClaimed: false,
+        claimCodeUsed: false,
+      };
+    }
+
+    // Check install binding
+    const installDoc = await getDoc(doc(db, 'installs', usedByInstallId));
+    if (!installDoc.exists()) {
+      return {
+        isClaimed: false,
+        claimCodeUsed: true, // Code was used but install binding missing
+      };
+    }
+
+    const installData = installDoc.data();
+    
+    // Verify it's for this tester and gig
+    if (installData.testerId !== testerId || installData.gigId !== (gigData.gigId || gigId)) {
+      return {
+        isClaimed: false,
+        claimCodeUsed: true,
+      };
+    }
+
+    return {
+      isClaimed: true,
+      installId: usedByInstallId,
+      deviceId: installData.deviceId,
+      claimedAt: installData.claimedAt,
+      claimCodeUsed: true,
+    };
+  } catch (error) {
+    console.error('Error checking tester claim status:', error);
+    return { isClaimed: false };
   }
 }
 

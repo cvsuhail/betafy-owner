@@ -3,7 +3,7 @@
 import { ComponentProps, ReactNode, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Calendar, Copy, CheckCircle2, Eye, Play, XCircle, CreditCard, Smartphone, Edit2, Save, X, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Calendar, Copy, CheckCircle2, Eye, Play, XCircle, CreditCard, Smartphone, Edit2, Save, X, Trash2, Users, RefreshCw, Key } from 'lucide-react';
 import { format } from 'date-fns';
 
 import { ConsoleShell } from '@/components/layout/console-shell';
@@ -22,20 +22,28 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getGigById, updateGig, deleteGig } from '@/lib/firestore';
+import { getGigById, updateGig, deleteGig, generateOrRefreshClaimCode, getClaimCodeForTester, checkTesterClaimStatus } from '@/lib/firestore';
 
 export default function GigDetailPage() {
   const router = useRouter();
   const params = useParams();
   const gigId = params.id as string;
   const [gig, setGig] = useState<any | null>(null);
-  const [testerEmail, setTesterEmail] = useState('');
   const [loading, setLoading] = useState(true);
   const [invitationLink, setInvitationLink] = useState('');
   const [isEditingLink, setIsEditingLink] = useState(false);
   const [isSavingLink, setIsSavingLink] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [claimCodes, setClaimCodes] = useState<Record<string, { code: string; expiresAt: string }>>({});
+  const [refreshingCodes, setRefreshingCodes] = useState<Record<string, boolean>>({});
+  const [claimStatuses, setClaimStatuses] = useState<Record<string, {
+    isClaimed: boolean;
+    installId?: string;
+    deviceId?: string;
+    claimedAt?: string;
+    claimCodeUsed?: boolean;
+  }>>({});
 
   // Helpers to support both old (local mock) and new (Firestore) gig structures
   const getGigStatus = (g: any) => g?.gigStatus || g?.status || 'draft';
@@ -117,6 +125,37 @@ export default function GigDetailPage() {
         }
         setGig(foundGig);
         setInvitationLink(foundGig.invitationLink || '');
+        
+        // Load claim codes and claim statuses for all testers
+        const testers = getTesters(foundGig);
+        const codes: Record<string, { code: string; expiresAt: string }> = {};
+        const statuses: Record<string, {
+          isClaimed: boolean;
+          installId?: string;
+          deviceId?: string;
+          claimedAt?: string;
+          claimCodeUsed?: boolean;
+        }> = {};
+        
+        for (const tester of testers) {
+          const testerId = tester.id || tester.testerId;
+          if (testerId) {
+            // Get claim code
+            const claimData = await getClaimCodeForTester(gigId, testerId);
+            if (claimData) {
+              codes[testerId] = {
+                code: claimData.claimCode,
+                expiresAt: claimData.expiresAt,
+              };
+            }
+            
+            // Check claim status
+            const claimStatus = await checkTesterClaimStatus(gigId, testerId);
+            statuses[testerId] = claimStatus;
+          }
+        }
+        setClaimCodes(codes);
+        setClaimStatuses(statuses);
       } catch (error) {
         console.error('Error loading gig detail:', error);
         router.push('/dashboard');
@@ -127,6 +166,101 @@ export default function GigDetailPage() {
 
     load();
   }, [gigId, router]);
+
+  const handleRefreshClaimCode = async (testerId: string) => {
+    if (!gig) return;
+    
+    setRefreshingCodes(prev => ({ ...prev, [testerId]: true }));
+    try {
+      const claimData = await generateOrRefreshClaimCode(
+        gigId,
+        testerId,
+        gig.appPackageName || ''
+      );
+      
+      setClaimCodes(prev => ({
+        ...prev,
+        [testerId]: {
+          code: claimData.claimCode,
+          expiresAt: claimData.expiresAt,
+        },
+      }));
+      
+      // Reload gig to get updated tester data
+      const updatedGig = await getGigById(gigId);
+      if (updatedGig) {
+        setGig(updatedGig);
+      }
+      
+      // Refresh claim status
+      const claimStatus = await checkTesterClaimStatus(gigId, testerId);
+      setClaimStatuses(prev => ({
+        ...prev,
+        [testerId]: claimStatus,
+      }));
+      
+      alert('Claim code refreshed successfully!');
+    } catch (error) {
+      console.error('Error refreshing claim code:', error);
+      alert('Failed to refresh claim code. Please try again.');
+    } finally {
+      setRefreshingCodes(prev => ({ ...prev, [testerId]: false }));
+    }
+  };
+
+  const handleRefreshClaimStatuses = async () => {
+    if (!gig) return;
+    
+    const testers = getTesters(gig);
+    const statuses: Record<string, {
+      isClaimed: boolean;
+      installId?: string;
+      deviceId?: string;
+      claimedAt?: string;
+      claimCodeUsed?: boolean;
+    }> = {};
+    
+    for (const tester of testers) {
+      const testerId = tester.id || tester.testerId;
+      if (testerId) {
+        const claimStatus = await checkTesterClaimStatus(gigId, testerId);
+        statuses[testerId] = claimStatus;
+      }
+    }
+    
+    setClaimStatuses(statuses);
+    
+    // Also reload gig to get latest tester data
+    const updatedGig = await getGigById(gigId);
+    if (updatedGig) {
+      setGig(updatedGig);
+    }
+  };
+
+  const handleCopyClaimCode = (code: string) => {
+    navigator.clipboard.writeText(code);
+    alert('Claim code copied to clipboard!');
+  };
+
+  const isClaimCodeExpired = (expiresAt: string): boolean => {
+    return new Date() >= new Date(expiresAt);
+  };
+
+  const getTimeUntilExpiry = (expiresAt: string): string => {
+    const now = new Date();
+    const expiry = new Date(expiresAt);
+    const diffMs = expiry.getTime() - now.getTime();
+    
+    if (diffMs <= 0) return 'Expired';
+    
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return 'Expiring soon';
+    if (diffMins < 60) return `${diffMins} min left`;
+    
+    const hours = Math.floor(diffMins / 60);
+    const mins = diffMins % 60;
+    return `${hours}h ${mins}m left`;
+  };
 
   const handleCopyLink = () => {
     const linkToCopy = invitationLink || gig?.invitationLink;
@@ -238,69 +372,53 @@ export default function GigDetailPage() {
     }
   };
 
-  const handleAddTester = () => {
-    if (!gig || !testerEmail) return;
-    const currentTesters = getCurrentTesters(gig);
-    const requiredTesters = getRequiredTesters(gig);
 
-    if (currentTesters >= requiredTesters && requiredTesters > 0) {
-      alert('Maximum testers reached');
-      return;
-    }
-    const testers = getTesters(gig);
-    if (testers.some((t: any) => (t.email || t.testerDetails?.email) === testerEmail)) {
-      alert('Tester with this email already exists');
-      return;
-    }
-
-    const testerId = `t${Date.now()}`;
-    const newTester = {
-      id: testerId,
-      testerId: testerId,
-      email: testerEmail,
-      name: '',
-      rating: 0,
-      status: 'pending',
-      appOpened: false,
-      totalOpenCount: 0,
-      totalUsageDuration: 0,
-      continuousDays: 0,
-      missedDays: 0,
-      joinedAt: new Date().toISOString(),
-      lastUsedAt: '',
-      days: {},
-      deviceSnapshot: {},
-    };
-
-    const updatedTesters = [...testers, newTester];
-    const newCurrentTesters = updatedTesters.length;
-    let newStatus = getGigStatus(gig);
-
-    if (newCurrentTesters >= requiredTesters && newStatus === 'active') {
-      newStatus = 'ready_to_test';
-    }
-
-    const updatedGig = {
-      ...gig,
-      testers: updatedTesters,
-      currentTesters: newCurrentTesters,
-      assignedTestersCount: newCurrentTesters,
-      status: gig.status ?? newStatus,
-      gigStatus: newStatus,
-    };
-
-    void persistGig(updatedGig);
-    setTesterEmail('');
-  };
-
-  const handleAcceptTester = (testerId: string) => {
+  const handleAcceptTester = async (testerId: string) => {
     if (!gig) return;
     const testers = getTesters(gig).map((t: any) => {
       const tId = t.id || t.testerId;
       return (tId === testerId) ? { ...t, status: 'active' as const } : t;
     });
     const updatedGig = { ...gig, testers };
-    void persistGig(updatedGig);
+    await persistGig(updatedGig);
+    
+    // Generate claim code if tester doesn't have one
+    if (!claimCodes[testerId]) {
+      try {
+        const claimData = await generateOrRefreshClaimCode(
+          gigId,
+          testerId,
+          gig.appPackageName || ''
+        );
+        setClaimCodes(prev => ({
+          ...prev,
+          [testerId]: {
+            code: claimData.claimCode,
+            expiresAt: claimData.expiresAt,
+          },
+        }));
+      } catch (error) {
+        console.error('Error generating claim code on accept:', error);
+        // Don't block the accept action if claim code generation fails
+      }
+    }
+    
+    // Refresh claim status
+    try {
+      const claimStatus = await checkTesterClaimStatus(gigId, testerId);
+      setClaimStatuses(prev => ({
+        ...prev,
+        [testerId]: claimStatus,
+      }));
+    } catch (error) {
+      console.error('Error checking claim status on accept:', error);
+    }
+    
+    // Reload gig to get updated data
+    const reloadedGig = await getGigById(gigId);
+    if (reloadedGig) {
+      setGig(reloadedGig);
+    }
   };
 
   const handleToggleAppOpened = (testerId: string) => {
@@ -609,40 +727,18 @@ export default function GigDetailPage() {
                           <div>
                             <CardTitle>Testers ({testers.length})</CardTitle>
                             <CardDescription>
-                              Monitor approvals before starting the 14-day cycle
+                              Monitor approvals and claim status before starting the 14-day cycle
                             </CardDescription>
                           </div>
-                          {(status === 'active' || status === 'ready_to_test') && (
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <Button size="sm" variant="secondary">
-                                  Add tester (demo)
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent>
-                                <DialogHeader>
-                                  <DialogTitle>Add tester</DialogTitle>
-                                  <DialogDescription>
-                                    Simulate a tester joining (demo mode)
-                                  </DialogDescription>
-                                </DialogHeader>
-                                <div className="space-y-4">
-                                  <div>
-                                    <Label>Email</Label>
-                                    <Input
-                                      type="email"
-                                      placeholder="tester@example.com"
-                                      value={testerEmail}
-                                      onChange={e => setTesterEmail(e.target.value)}
-                                    />
-                                  </div>
-                                  <Button onClick={handleAddTester} className="w-full">
-                                    Add tester
-                                  </Button>
-                                </div>
-                              </DialogContent>
-                            </Dialog>
-                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={handleRefreshClaimStatuses}
+                            className="border-[#1a73e8]/30 hover:bg-[#e8f0fe]"
+                          >
+                            <RefreshCw className="mr-2 h-4 w-4" />
+                            Refresh Status
+                          </Button>
                         </div>
                       </CardHeader>
                       <CardContent>
@@ -676,12 +772,31 @@ export default function GigDetailPage() {
                                     {tester.status === 'pending' && (
                                       <Badge variant="warning" className="rounded-full px-3 py-1 font-semibold transition-transform duration-300 group-hover:scale-105">Pending</Badge>
                                     )}
+                                    {/* Claim Status Badge */}
+                                    {claimStatuses[testerKey]?.isClaimed ? (
+                                      <Badge className="rounded-full border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 to-emerald-100 px-3 py-1 font-semibold text-emerald-700 transition-transform duration-300 group-hover:scale-105">
+                                        <CheckCircle2 className="mr-1.5 inline h-3.5 w-3.5" />
+                                        Claimed
+                                      </Badge>
+                                    ) : claimStatuses[testerKey]?.claimCodeUsed === true ? (
+                                      <Badge variant="outline" className="rounded-full border-amber-300 bg-amber-50 px-3 py-1 font-semibold text-amber-700">
+                                        <XCircle className="mr-1.5 inline h-3.5 w-3.5" />
+                                        Claim failed
+                                      </Badge>
+                                    ) : (tester.status === 'accepted' || tester.status === 'active') ? (
+                                      <Badge variant="outline" className="rounded-full border-blue-300 bg-blue-50 px-3 py-1 font-semibold text-blue-700">
+                                        <Key className="mr-1.5 inline h-3.5 w-3.5" />
+                                        Not claimed
+                                      </Badge>
+                                    ) : null}
+                                    
+                                    {/* App Opened Status */}
                                     {tester.appOpened ? (
                                       <Badge className="rounded-full border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 to-emerald-100 px-3 py-1 font-semibold text-emerald-700 transition-transform duration-300 group-hover:scale-105">
                                         <Smartphone className="mr-1.5 inline h-3.5 w-3.5" />
                                         App opened
                                       </Badge>
-                                    ) : (tester.status === 'accepted' || tester.status === 'active') && (
+                                    ) : claimStatuses[testerKey]?.isClaimed && (
                                       <Badge variant="outline" className="rounded-full border-amber-300 bg-amber-50 px-3 py-1 font-semibold text-amber-700">
                                         <Smartphone className="mr-1.5 inline h-3.5 w-3.5" />
                                         App not opened
@@ -702,6 +817,92 @@ export default function GigDetailPage() {
                                       <span>Rating: {tester.rating}/5</span>
                                     )}
                                   </div>
+                                  {/* Claim Status Info */}
+                                  {claimStatuses[testerKey] && (
+                                    <div className="mt-3 space-y-2">
+                                      {claimStatuses[testerKey].isClaimed ? (
+                                        <div className="rounded-xl border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 to-emerald-100 p-3">
+                                          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+                                            <CheckCircle2 className="h-4 w-4" />
+                                            Successfully Claimed
+                                          </div>
+                                          {claimStatuses[testerKey].claimedAt && (
+                                            <div className="mt-1 text-xs text-emerald-600">
+                                              Claimed: {format(new Date(claimStatuses[testerKey].claimedAt!), 'MMM dd, yyyy HH:mm')}
+                                            </div>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <div className="rounded-xl border-2 border-blue-300 bg-gradient-to-r from-blue-50 to-blue-100 p-3">
+                                          <div className="flex items-center gap-2 text-sm font-semibold text-blue-700">
+                                            <Key className="h-4 w-4" />
+                                            Waiting for Claim
+                                          </div>
+                                          <div className="mt-1 text-xs text-blue-600">
+                                            Tester needs to enter claim code in the app
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                  
+                                  {/* Claim Code Display */}
+                                  {claimCodes[testerKey] && (
+                                    <div className="mt-3 rounded-xl border-2 border-[#1a73e8]/30 bg-gradient-to-r from-[#e8f0fe] to-[#d2e3fc] p-3">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="flex-1">
+                                          <div className="flex items-center gap-2 text-xs font-semibold text-console-muted uppercase tracking-wide">
+                                            <Key className="h-3.5 w-3.5" />
+                                            Claim Code
+                                          </div>
+                                          <div className="mt-1.5 flex items-center gap-2">
+                                            <code className="rounded-lg bg-white px-3 py-1.5 text-base font-bold text-[#1a73e8] shadow-sm">
+                                              {claimCodes[testerKey].code}
+                                            </code>
+                                            <Button
+                                              size="sm"
+                                              variant="ghost"
+                                              onClick={() => handleCopyClaimCode(claimCodes[testerKey].code)}
+                                              className="h-8 w-8 p-0 hover:bg-white/80"
+                                            >
+                                              <Copy className="h-4 w-4 text-[#1a73e8]" />
+                                            </Button>
+                                          </div>
+                                          <div className={`mt-1.5 text-xs font-medium ${
+                                            isClaimCodeExpired(claimCodes[testerKey].expiresAt)
+                                              ? 'text-red-600'
+                                              : 'text-console-muted'
+                                          }`}>
+                                            {getTimeUntilExpiry(claimCodes[testerKey].expiresAt)}
+                                          </div>
+                                        </div>
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          onClick={() => handleRefreshClaimCode(testerKey)}
+                                          disabled={refreshingCodes[testerKey]}
+                                          className="border-[#1a73e8]/30 hover:bg-white hover:border-[#1a73e8]"
+                                        >
+                                          <RefreshCw className={`mr-2 h-3.5 w-3.5 ${refreshingCodes[testerKey] ? 'animate-spin' : ''}`} />
+                                          {refreshingCodes[testerKey] ? 'Refreshing...' : 'Refresh'}
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  )}
+                                  {!claimCodes[testerKey] && (tester.status === 'accepted' || tester.status === 'active') && (
+                                    <div className="mt-3">
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => handleRefreshClaimCode(testerKey)}
+                                        disabled={refreshingCodes[testerKey]}
+                                        className="border-[#1a73e8]/30 text-[#1a73e8] hover:bg-[#e8f0fe]"
+                                      >
+                                        <Key className="mr-2 h-3.5 w-3.5" />
+                                        {refreshingCodes[testerKey] ? 'Generating...' : 'Generate Claim Code'}
+                                      </Button>
+                                    </div>
+                                  )}
                                   {status === 'testing_started' && tester.days && currentDay && (
                                     <p className="mt-2 text-sm font-medium text-console-muted">
                                       Today:{' '}
