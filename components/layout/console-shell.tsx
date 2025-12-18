@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Bell, HelpCircle, Menu, Settings, SunMedium, MoonStar, ChevronRight, LayoutDashboard, CreditCard, History, Users, LogOut } from 'lucide-react';
+import { Bell, HelpCircle, Menu, Settings, SunMedium, MoonStar, ChevronRight, LayoutDashboard, CreditCard, History, Users, LogOut, Code } from 'lucide-react';
 import { CSSProperties, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -65,6 +65,18 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
         description: 'Ranking & behaviour signals',
         meta: 'Usage streaks, ratings & cheating flags',
         icon: Users,
+      },
+    ],
+  },
+  {
+    title: 'Documentation',
+    items: [
+      {
+        label: 'SDK Integration',
+        href: '/sdk-integration',
+        description: 'Complete integration guide',
+        meta: 'Firebase setup · Code examples · UI components',
+        icon: Code,
       },
     ],
   },
@@ -517,7 +529,12 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
                       ))}
                     </ul>
                     <div className="flex flex-wrap gap-3">
-                      <Button onClick={closePanel}>Launch quick tour</Button>
+                      <Button onClick={closePanel} asChild>
+                        <Link href="/sdk-integration">
+                          <Code className="mr-2 h-4 w-4" />
+                          SDK Integration Guide
+                        </Link>
+                      </Button>
                       <Button variant="ghost" onClick={closePanel} className="text-[#7c3aed]">
                         Talk to Betafy crew
                       </Button>
