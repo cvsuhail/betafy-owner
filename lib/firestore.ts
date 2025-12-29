@@ -112,14 +112,13 @@ export async function createGig(gigData: any): Promise<string> {
     const now = new Date().toISOString();
     const docRef = await addDoc(gigsCollection, {
       ...gigData,
-      gigId: `GIG${Date.now()}`, // Generate a readable gigId
       createdDate: now,
       updatedDate: now,
     });
     
-    // Update the document with the Firestore document ID
+    // Update the document with gigId set to the Firestore document ID
     await updateDoc(docRef, {
-      firestoreId: docRef.id,
+      gigId: docRef.id,
     });
     
     return docRef.id;
