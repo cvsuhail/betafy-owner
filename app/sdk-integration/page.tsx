@@ -55,29 +55,29 @@ export default function SDKIntegrationPage() {
   return (
     <ConsoleShell
       title="SDK Integration Guide"
-      subtitle="Simple guide to integrate Betafy SDK in your Flutter app"
+      subtitle="Simple guide to integrate AppReady SDK in your Flutter app"
       activePath="/sdk-integration"
     >
       <div className="space-y-8">
         {/* Hero Section */}
-        <Card className="border-2 border-blue-200 bg-gradient-to-br from-blue-50 via-white to-purple-50 shadow-xl">
+        <Card className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-blue-950/30 dark:via-[#0f172a] dark:to-purple-950/30 shadow-xl">
           <CardHeader className="pb-4">
             <div className="flex items-center gap-3 mb-2">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 text-white shadow-lg">
                 <Rocket className="h-7 w-7" />
               </div>
               <div>
-                <CardTitle className="text-3xl font-bold text-gray-900">
-                  Betafy SDK Integration
+                <CardTitle className="text-3xl font-bold text-gray-900 dark:text-[#f1f5f9]">
+                  AppReady SDK Integration
                 </CardTitle>
                 <CardDescription className="text-base mt-1">
-                  Simple guide to integrate Betafy SDK in your Flutter app
+                  Simple guide to integrate AppReady SDK in your Flutter app
                 </CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-[#94a3b8]">
               <Zap className="h-4 w-4 text-yellow-500" />
               <span className="font-semibold">Quick Integration:</span>
               <span>Just 3 simple steps to get started</span>
@@ -113,9 +113,9 @@ dependencies:
       ref: main`}
                 language="yaml"
               />
-              <div className="flex items-center gap-2 text-sm text-gray-600 bg-blue-50 rounded-lg p-3 border border-blue-100">
-                <Code className="h-4 w-4 text-blue-600" />
-                <span>Run: <code className="bg-white px-2 py-1 rounded font-mono text-blue-700">flutter pub get</code></span>
+              <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-[#94a3b8] bg-blue-50 dark:bg-blue-950/30 rounded-lg p-3 border border-blue-100 dark:border-blue-800">
+                <Code className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <span>Run: <code className="bg-white dark:bg-[#0f172a] px-2 py-1 rounded font-mono text-blue-700 dark:text-blue-300">flutter pub get</code></span>
               </div>
             </div>
 
@@ -141,8 +141,8 @@ void main() async {
   runApp(MyApp());
 }`}
               />
-              <div className="flex items-start gap-2 text-sm text-gray-700 bg-purple-50 rounded-lg p-3 border border-purple-100">
-                <CheckCircle2 className="h-5 w-5 text-purple-600 mt-0.5 flex-shrink-0" />
+              <div className="flex items-start gap-2 text-sm text-gray-700 dark:text-[#94a3b8] bg-purple-50 dark:bg-purple-950/30 rounded-lg p-3 border border-purple-100 dark:border-purple-800">
+                <CheckCircle2 className="h-5 w-5 text-purple-600 dark:text-purple-400 mt-0.5 flex-shrink-0" />
                 <span className="font-semibold">Keep your existing Firebase initialization - no changes needed!</span>
               </div>
             </div>
@@ -163,8 +163,8 @@ import 'package:tester_heartbeat_sdk/tester_heartbeat_sdk.dart';
 class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return BetafyWrapperSimple(
-      sdkFirebaseOptions: BetafyFirebaseOptions.currentPlatform,
+    return AppReadyWrapperSimple(
+      sdkFirebaseOptions: AppReadyFirebaseOptions.currentPlatform,
       child: MaterialApp(
         home: HomeScreen(),
       ),
@@ -172,8 +172,8 @@ class MyApp extends StatelessWidget {
   }
 }`}
               />
-              <div className="flex items-start gap-2 text-sm text-gray-700 bg-green-50 rounded-lg p-3 border border-green-100">
-                <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+              <div className="flex items-start gap-2 text-sm text-gray-700 dark:text-[#94a3b8] bg-green-50 dark:bg-green-950/30 rounded-lg p-3 border border-green-100 dark:border-green-800">
+                <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400 mt-0.5 flex-shrink-0" />
                 <span className="font-semibold">That's it! SDK is now tracking tester activity.</span>
               </div>
             </div>
@@ -181,10 +181,10 @@ class MyApp extends StatelessWidget {
         </Card>
 
         {/* Complete Example */}
-        <Card className="shadow-lg border-2 border-blue-100">
-          <CardHeader className="bg-gradient-to-r from-blue-50 to-white">
+        <Card className="shadow-lg border-2 border-blue-100 dark:border-blue-800">
+          <CardHeader className="bg-gradient-to-r from-blue-50 to-white dark:from-blue-950/30 dark:to-[#0f172a]">
             <CardTitle className="flex items-center gap-2 text-2xl">
-              <Code className="h-6 w-6 text-blue-600" />
+              <Code className="h-6 w-6 text-blue-600 dark:text-blue-400" />
               Complete Example
             </CardTitle>
           </CardHeader>
@@ -207,8 +207,8 @@ void main() async {
 class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return BetafyWrapperSimple(
-      sdkFirebaseOptions: BetafyFirebaseOptions.currentPlatform,
+    return AppReadyWrapperSimple(
+      sdkFirebaseOptions: AppReadyFirebaseOptions.currentPlatform,
       child: MaterialApp(
         title: 'My App',
         home: HomeScreen(),
@@ -231,64 +231,64 @@ class HomeScreen extends StatelessWidget {
         </Card>
 
         {/* How Firebase Works */}
-        <Card className="shadow-lg border-2 border-purple-100">
-          <CardHeader className="bg-gradient-to-r from-purple-50 to-white">
+        <Card className="shadow-lg border-2 border-purple-100 dark:border-purple-800">
+          <CardHeader className="bg-gradient-to-r from-purple-50 to-white dark:from-purple-950/30 dark:to-[#0f172a]">
             <CardTitle className="flex items-center gap-2 text-2xl">
-              <Database className="h-6 w-6 text-purple-600" />
+              <Database className="h-6 w-6 text-purple-600 dark:text-purple-400" />
               How Firebase Works
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid md:grid-cols-2 gap-6">
               {/* Your App */}
-              <div className="rounded-xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white p-6">
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-white dark:from-blue-950/30 dark:to-[#0f172a] p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md">
                     <Code className="h-6 w-6" />
                   </div>
-                  <h3 className="text-xl font-bold text-gray-900">Your App</h3>
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-[#f1f5f9]">Your App</h3>
                 </div>
-                <ul className="space-y-2 text-gray-700">
+                <ul className="space-y-2 text-gray-700 dark:text-[#94a3b8]">
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+                    <CheckCircle2 className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
                     <span>Uses <strong>your Firebase project</strong> for app features</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+                    <CheckCircle2 className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
                     <span>No changes needed</span>
                   </li>
                 </ul>
               </div>
 
               {/* SDK */}
-              <div className="rounded-xl border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-white p-6">
+              <div className="rounded-xl border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-br from-purple-50 to-white dark:from-purple-950/30 dark:to-[#0f172a] p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-600 text-white shadow-md">
                     <Rocket className="h-6 w-6" />
                   </div>
-                  <h3 className="text-xl font-bold text-gray-900">SDK</h3>
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-[#f1f5f9]">SDK</h3>
                 </div>
-                <ul className="space-y-2 text-gray-700">
+                <ul className="space-y-2 text-gray-700 dark:text-[#94a3b8]">
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-purple-600 mt-0.5 flex-shrink-0" />
+                    <CheckCircle2 className="h-5 w-5 text-purple-600 dark:text-purple-400 mt-0.5 flex-shrink-0" />
                     <span>Uses <strong>betafy-2e207</strong> for tracking</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-purple-600 mt-0.5 flex-shrink-0" />
+                    <CheckCircle2 className="h-5 w-5 text-purple-600 dark:text-purple-400 mt-0.5 flex-shrink-0" />
                     <span>Automatically handled by SDK</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-purple-600 mt-0.5 flex-shrink-0" />
+                    <CheckCircle2 className="h-5 w-5 text-purple-600 dark:text-purple-400 mt-0.5 flex-shrink-0" />
                     <span>All tester data goes to betafy-2e207</span>
                   </li>
                 </ul>
               </div>
             </div>
 
-            <div className="rounded-xl border-2 border-green-200 bg-gradient-to-br from-green-50 to-white p-6">
+            <div className="rounded-xl border-2 border-green-200 dark:border-green-800 bg-gradient-to-br from-green-50 to-white dark:from-green-950/30 dark:to-[#0f172a] p-6">
               <div className="flex items-center gap-3">
-                <CheckCircle2 className="h-6 w-6 text-green-600" />
-                <p className="text-lg font-bold text-gray-900">
+                <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
+                <p className="text-lg font-bold text-gray-900 dark:text-[#f1f5f9]">
                   Result: Your app and SDK use different Firebase projects - no conflicts!
                 </p>
               </div>
@@ -297,10 +297,10 @@ class HomeScreen extends StatelessWidget {
         </Card>
 
         {/* What Happens */}
-        <Card className="shadow-lg border-2 border-green-100">
-          <CardHeader className="bg-gradient-to-r from-green-50 to-white">
+        <Card className="shadow-lg border-2 border-green-100 dark:border-green-800">
+          <CardHeader className="bg-gradient-to-r from-green-50 to-white dark:from-green-950/30 dark:to-[#0f172a]">
             <CardTitle className="flex items-center gap-2 text-2xl">
-              <Zap className="h-6 w-6 text-green-600" />
+              <Zap className="h-6 w-6 text-green-600 dark:text-green-400" />
               What Happens
             </CardTitle>
           </CardHeader>
@@ -315,17 +315,17 @@ class HomeScreen extends StatelessWidget {
               ].map((item, index) => (
                 <div
                   key={index}
-                  className="flex items-center gap-4 rounded-xl border-2 border-gray-200 bg-white p-4 hover:border-green-300 hover:shadow-md transition-all"
+                  className="flex items-center gap-4 rounded-xl border-2 border-gray-200 dark:border-[#1e293b] bg-white dark:bg-[#0f172a] p-4 hover:border-green-300 dark:hover:border-green-700 hover:shadow-md transition-all"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-green-700 font-bold text-lg flex-shrink-0">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 font-bold text-lg flex-shrink-0">
                     {index + 1}
                   </div>
                   <div className="flex-1">
-                    <p className="font-bold text-gray-900">{item.step}</p>
+                    <p className="font-bold text-gray-900 dark:text-[#f1f5f9]">{item.step}</p>
                   </div>
-                  <ArrowRight className="h-5 w-5 text-gray-400 flex-shrink-0" />
+                  <ArrowRight className="h-5 w-5 text-gray-400 dark:text-[#94a3b8] flex-shrink-0" />
                   <div className="flex-1">
-                    <p className="text-gray-700">{item.action}</p>
+                    <p className="text-gray-700 dark:text-[#94a3b8]">{item.action}</p>
                   </div>
                 </div>
               ))}
@@ -334,25 +334,25 @@ class HomeScreen extends StatelessWidget {
         </Card>
 
         {/* Success Banner */}
-        <Card className="border-2 border-green-200 bg-gradient-to-br from-green-50 to-emerald-50 shadow-lg">
+        <Card className="border-2 border-green-200 dark:border-green-800 bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 shadow-lg">
           <CardContent className="p-6 text-center">
             <div className="flex items-center justify-center gap-3 mb-3">
-              <CheckCircle2 className="h-8 w-8 text-green-600" />
-              <h3 className="text-2xl font-bold text-gray-900">Ready to Integrate?</h3>
+              <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-400" />
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-[#f1f5f9]">Ready to Integrate?</h3>
             </div>
-            <p className="text-gray-700 mb-4">
+            <p className="text-gray-700 dark:text-[#94a3b8] mb-4">
               Follow the 3 simple steps above and you're all set! The SDK will automatically handle tester tracking.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Badge className="bg-green-100 text-green-700 border-green-300 px-4 py-2">
+              <Badge className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-300 dark:border-green-700 px-4 py-2">
                 <CheckCircle2 className="mr-2 h-4 w-4" />
                 3 Simple Steps
               </Badge>
-              <Badge className="bg-blue-100 text-blue-700 border-blue-300 px-4 py-2">
+              <Badge className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700 px-4 py-2">
                 <Code className="mr-2 h-4 w-4" />
                 Copy-Paste Ready
               </Badge>
-              <Badge className="bg-purple-100 text-purple-700 border-purple-300 px-4 py-2">
+              <Badge className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700 px-4 py-2">
                 <Rocket className="mr-2 h-4 w-4" />
                 Auto Tracking
               </Badge>

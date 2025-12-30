@@ -21,7 +21,7 @@ export async function sendEmailToOwner(options: EmailOptions): Promise<boolean> 
     // sgMail.setApiKey(process.env.SENDGRID_API_KEY);
     // await sgMail.send({
     //   to: options.to,
-    //   from: 'noreply@betafy.app',
+    //   from: 'noreply@appready.app',
     //   subject: options.subject,
     //   html: options.html,
     //   text: options.text,
@@ -54,7 +54,7 @@ export async function sendPaymentReminderEmail(
   gigAmount: number,
   gigId: string
 ): Promise<boolean> {
-  const paymentLink = `${typeof window !== 'undefined' ? window.location.origin : 'https://betafy.app'}/gigs/${gigId}/payment`;
+  const paymentLink = `${typeof window !== 'undefined' ? window.location.origin : 'https://appready.app'}/gigs/${gigId}/payment`;
   
   const subject = `Payment Reminder: ${gigName}`;
   const html = `
@@ -84,7 +84,7 @@ export async function sendPaymentReminderEmail(
           <p>Please complete the payment to activate your gig and start testing.</p>
           <a href="${paymentLink}" class="button">Complete Payment</a>
           <p>If you have any questions, please contact our support team.</p>
-          <p>Best regards,<br>The Betafy Team</p>
+          <p>Best regards,<br>The AppReady Team</p>
         </div>
       </div>
     </body>
@@ -103,7 +103,7 @@ export async function sendPaymentReminderEmail(
     If you have any questions, please contact our support team.
     
     Best regards,
-    The Betafy Team
+    The AppReady Team
   `;
 
   return await sendEmailToOwner({

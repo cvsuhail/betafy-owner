@@ -9,6 +9,9 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Betafy Owner - Gig Management Platform",
   description: "Manage your app testing gigs with ease",
+  icons: {
+    icon: "/icon.png",
+  },
 };
 
 export default function RootLayout({

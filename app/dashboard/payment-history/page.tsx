@@ -103,10 +103,10 @@ export default function PaymentHistoryPage() {
           />
         </div>
 
-        <Card className="rounded-3xl border border-console-stroke bg-white shadow-[0_18px_45px_rgba(60,64,67,0.08)]">
+        <Card className="rounded-3xl border border-console-stroke dark:border-[#1e293b] bg-white dark:bg-[#0f172a] shadow-[0_18px_45px_rgba(60,64,67,0.08)] dark:shadow-[0_18px_45px_rgba(0,0,0,0.4)]">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div>
-              <CardTitle className="text-base font-semibold text-console-ink">Payment ledger</CardTitle>
+              <CardTitle className="text-base font-semibold text-console-ink dark:text-[#f1f5f9]">Payment ledger</CardTitle>
               <CardDescription>
                 One row per gig · amounts in your workspace currency.
               </CardDescription>
@@ -127,7 +127,7 @@ export default function PaymentHistoryPage() {
                 No gigs yet. Once you create and pay for a gig, it will appear here.
               </div>
             ) : (
-              <div className="divide-y divide-console-stroke/50">
+              <div className="divide-y divide-console-stroke/50 dark:divide-[#1e293b]/50">
                 {gigs
                   .slice()
                   .sort(
@@ -141,28 +141,28 @@ export default function PaymentHistoryPage() {
                     return (
                       <div
                         key={gig.id || gig.firestoreId}
-                        className="group grid gap-4 bg-white px-5 py-5 transition-all duration-300 hover:bg-[#e8f0fe]/30 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]"
+                        className="group grid gap-4 bg-white dark:bg-[#0f172a] px-5 py-5 transition-all duration-300 hover:bg-[#e8f0fe]/30 dark:hover:bg-[#1e3a5f]/30 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]"
                         style={{ animationDelay: `${index * 50}ms` }}
                       >
                         <div className="space-y-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8f0fe] text-[#1a73e8] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8f0fe] dark:bg-[#1e3a5f] text-[#1a73e8] dark:text-[#8ab4f8] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
                               <CreditCard className="h-4 w-4" />
                             </div>
-                            <p className="truncate text-base font-bold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">
+                            <p className="truncate text-base font-bold text-console-ink dark:text-[#f1f5f9] transition-colors duration-300 group-hover:text-[#1a73e8] dark:group-hover:text-[#8ab4f8]">
                               {getTitle(gig)}
                             </p>
                           </div>
                           <p className="text-xs font-medium text-console-muted">
                             Created {format(new Date(getCreatedDate(gig)), 'MMM dd, yyyy')}
                           </p>
-                          <p className="text-[11px] font-semibold text-[#1a73e8]">
+                          <p className="text-[11px] font-semibold text-[#1a73e8] dark:text-[#8ab4f8]">
                             Gig ID · {gig.gigId || gig.id || 'unlinked'}
                           </p>
                         </div>
 
                         <div className="flex flex-col justify-center">
-                          <span className="text-2xl font-bold text-console-ink transition-transform duration-300 group-hover:scale-105">
+                          <span className="text-2xl font-bold text-console-ink dark:text-[#f1f5f9] transition-transform duration-300 group-hover:scale-105">
                             ₹{amount.toLocaleString()}
                           </span>
                           <span className="mt-1 text-xs font-medium text-console-muted">
@@ -238,7 +238,7 @@ function SummaryTile({ label, value, count, tone }: SummaryTileProps) {
   const config = toneClasses[tone];
 
   return (
-    <div className={`group relative overflow-hidden rounded-3xl border-2 ${config.border} ${config.bg} p-5 shadow-[0_10px_30px_rgba(60,64,67,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_15px_40px_rgba(60,64,67,0.12)]`}>
+    <div className={`group relative overflow-hidden rounded-3xl border-2 ${config.border} ${config.bg} dark:border-opacity-50 dark:bg-opacity-20 p-5 shadow-[0_10px_30px_rgba(60,64,67,0.08)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_15px_40px_rgba(60,64,67,0.12)] dark:hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)]`}>
       <div className="absolute right-0 top-0 h-24 w-24 rounded-full opacity-20 blur-2xl" style={{ backgroundColor: config.iconBg }} />
       <div className="relative">
         <div className="mb-3 flex items-center justify-between">
@@ -250,14 +250,14 @@ function SummaryTile({ label, value, count, tone }: SummaryTileProps) {
           </div>
         </div>
         <div className="mt-4 flex items-baseline gap-2">
-          <span className={`text-3xl font-bold ${config.text} transition-transform duration-300 group-hover:scale-105`}>
+          <span className={`text-3xl font-bold ${config.text} dark:text-opacity-90 transition-transform duration-300 group-hover:scale-105`}>
             ₹{value.toLocaleString()}
           </span>
           <span className="text-xs font-medium text-console-muted">
             {count} gig{count === 1 ? '' : 's'}
           </span>
         </div>
-        <div className={`mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold ${config.text} bg-white/60 backdrop-blur-sm`}>
+        <div className={`mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold ${config.text} dark:text-opacity-90 bg-white/60 dark:bg-[#0f172a]/60 backdrop-blur-sm`}>
           <CreditCard className="h-3 w-3" />
           Workspace billing signal
         </div>

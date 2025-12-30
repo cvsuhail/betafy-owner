@@ -53,12 +53,12 @@
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 224.3 76.3% 94.9%;
-    --console-surface: #050b18;
+    --console-surface: #0a0f1a;
     --console-ink: #f1f5f9;
     --console-muted: #94a3b8;
-    --console-stroke: #1f2937;
+    --console-stroke: #1e293b;
     --console-tint: #0f172a;
-    --console-pill: #1d4ed8;
+    --console-pill: #1e3a5f;
   }
 }
 
@@ -67,7 +67,16 @@
     @apply border-border;
   }
   body {
-    @apply bg-console-surface text-console-ink antialiased;
+    @apply bg-console-surface text-console-ink antialiased transition-colors duration-300;
+  }
+  
+  /* Smooth transitions for theme changes */
+  *,
+  *::before,
+  *::after {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 200ms;
   }
 }
 

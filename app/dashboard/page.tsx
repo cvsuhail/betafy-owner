@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { format, formatDistanceToNow } from 'date-fns';
-import { Activity, AlertTriangle, ArrowRight, Clock, RefreshCw, Settings, ShieldCheck, Users } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowRight, BookOpen, Clock, Code, ExternalLink, RefreshCw, Settings, ShieldCheck, Users } from 'lucide-react';
 
 import { ConsoleShell } from '@/components/layout/console-shell';
 import { Button } from '@/components/ui/button';
@@ -203,19 +203,19 @@ export default function DashboardPage() {
             {metricCards.map((metric, index) => (
               <div
                 key={metric.label}
-                className="group relative overflow-hidden rounded-3xl border border-console-stroke bg-white p-6 shadow-[0_15px_40px_rgba(60,64,67,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(60,64,67,0.12)]"
+                className="group relative overflow-hidden rounded-3xl border border-console-stroke bg-white dark:bg-[#0f172a] dark:border-[#1e293b] p-6 shadow-[0_15px_40px_rgba(60,64,67,0.08)] dark:shadow-[0_15px_40px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(60,64,67,0.12)] dark:hover:shadow-[0_20px_50px_rgba(26,115,232,0.15)]"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-[#e8f0fe]/0 via-[#e8f0fe]/0 to-[#e8f0fe]/30 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                <div className="absolute inset-0 bg-gradient-to-br from-[#e8f0fe]/0 via-[#e8f0fe]/0 to-[#e8f0fe]/30 dark:from-[#1a73e8]/0 dark:via-[#1a73e8]/0 dark:to-[#1a73e8]/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                 <div className="relative">
                   <div className="flex items-center justify-between text-xs font-semibold uppercase text-console-muted">
                     {metric.label}
-                    <div className="rounded-full bg-[#e8f0fe] p-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
-                      <metric.icon className="h-4 w-4 text-[#1a73e8]" />
+                    <div className="rounded-full bg-[#e8f0fe] dark:bg-[#1e3a5f] p-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
+                      <metric.icon className="h-4 w-4 text-[#1a73e8] dark:text-[#8ab4f8]" />
                     </div>
                   </div>
                   <div className="mt-4 flex items-baseline gap-3">
-                    <span className="text-4xl font-bold text-[#174ea6] transition-transform duration-300 group-hover:scale-105">{metric.value}</span>
+                    <span className="text-4xl font-bold text-[#174ea6] dark:text-[#8ab4f8] transition-transform duration-300 group-hover:scale-105">{metric.value}</span>
                     <Badge variant={metric.badge} className="transition-transform duration-300 group-hover:scale-105">{metric.delta}</Badge>
                   </div>
                   <p className="mt-3 text-sm text-console-muted">{metric.description}</p>
@@ -231,8 +231,8 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent className="space-y-4 px-0">
               {gigs.length === 0 && !loadingGigs && (
-                <div className="rounded-2xl border border-dashed border-console-stroke bg-white p-8 text-center">
-                  <p className="text-base font-semibold text-console-ink">No gigs yet</p>
+                <div className="rounded-2xl border border-dashed border-console-stroke dark:border-[#334155] bg-white dark:bg-[#0f172a] p-8 text-center">
+                  <p className="text-base font-semibold text-console-ink dark:text-[#f1f5f9]">No gigs yet</p>
                   <p className="text-sm text-console-muted mb-4">
                     Start a new test track to see release readiness metrics.
                   </p>
@@ -243,7 +243,7 @@ export default function DashboardPage() {
               )}
 
               {loadingGigs && gigs.length === 0 && (
-                <div className="rounded-2xl border border-console-stroke bg-white p-8 text-center">
+                <div className="rounded-2xl border border-dashed border-console-stroke dark:border-[#334155] bg-white dark:bg-[#0f172a] p-8 text-center">
                   <p className="text-sm text-console-muted">Loading gigs...</p>
                 </div>
               )}
@@ -261,27 +261,27 @@ export default function DashboardPage() {
                   <Link
                     key={gigId}
                     href={`/gigs/${gigId}`}
-                    className="group relative flex flex-col gap-4 overflow-hidden rounded-3xl border border-console-stroke bg-white p-6 shadow-[0_10px_30px_rgba(32,33,36,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(32,33,36,0.15)]"
+                    className="group relative flex flex-col gap-4 overflow-hidden rounded-3xl border border-console-stroke dark:border-[#1e293b] bg-white dark:bg-[#0f172a] p-6 shadow-[0_10px_30px_rgba(32,33,36,0.08)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(32,33,36,0.15)] dark:hover:shadow-[0_20px_50px_rgba(26,115,232,0.15)]"
                     style={{ animationDelay: `${index * 50}ms` }}
                   >
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#e8f0fe]/0 via-transparent to-[#e8f0fe]/20 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#e8f0fe]/0 via-transparent to-[#e8f0fe]/20 dark:from-[#1a73e8]/0 dark:via-transparent dark:to-[#1a73e8]/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                     <div className="relative">
                       <div className="flex flex-wrap items-center gap-3">
-                        <p className="text-xl font-bold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">{getGigTitle(gig)}</p>
+                        <p className="text-xl font-bold text-console-ink dark:text-[#f1f5f9] transition-colors duration-300 group-hover:text-[#1a73e8] dark:group-hover:text-[#8ab4f8]">{getGigTitle(gig)}</p>
                         <Badge variant={meta.badge} className="transition-transform duration-300 group-hover:scale-105">{meta.label}</Badge>
                         <span className="text-sm text-console-muted">{meta.description}</span>
                       </div>
                       <div className="mt-4 flex flex-wrap items-center gap-6 text-sm text-console-muted">
-                        <div className="flex items-center gap-2 rounded-full bg-[#e8f0fe] px-3 py-1.5 transition-colors duration-300 group-hover:bg-[#d2e3fc]">
-                          <Users className="h-4 w-4 text-[#1a73e8]" />
-                          <span className="font-medium text-console-ink">{getCurrentTesters(gig)}/{getRequiredTesters(gig)}</span>
+                        <div className="flex items-center gap-2 rounded-full bg-[#e8f0fe] dark:bg-[#1e3a5f] px-3 py-1.5 transition-colors duration-300 group-hover:bg-[#d2e3fc] dark:group-hover:bg-[#1e4a7e]">
+                          <Users className="h-4 w-4 text-[#1a73e8] dark:text-[#8ab4f8]" />
+                          <span className="font-medium text-console-ink dark:text-[#f1f5f9]">{getCurrentTesters(gig)}/{getRequiredTesters(gig)}</span>
                           <span className="text-console-muted">testers</span>
                         </div>
-                        <div className="flex items-center gap-2 rounded-full bg-console-tint px-3 py-1.5">
+                        <div className="flex items-center gap-2 rounded-full bg-console-tint dark:bg-[#1e293b] px-3 py-1.5">
                           <Clock className="h-4 w-4" />
                           {progress ? `Day ${progress}/14` : 'Waiting to start'}
                         </div>
-                        <div className="flex items-center gap-2 rounded-full bg-console-tint px-3 py-1.5">
+                        <div className="flex items-center gap-2 rounded-full bg-console-tint dark:bg-[#1e293b] px-3 py-1.5">
                           <ShieldCheck className="h-4 w-4" />
                           Payment {getPaymentStatus(gig) === 'paid' || getPaymentStatus(gig) === 'completed' ? 'cleared' : 'pending'}
                         </div>
@@ -290,22 +290,22 @@ export default function DashboardPage() {
                         <div className="mt-4">
                           <div className="mb-1 flex items-center justify-between text-xs">
                             <span className="text-console-muted">Tester progress</span>
-                            <span className="font-semibold text-console-ink">{Math.round(testerProgress)}%</span>
+                            <span className="font-semibold text-console-ink dark:text-[#f1f5f9]">{Math.round(testerProgress)}%</span>
                           </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-console-tint">
+                          <div className="h-2 overflow-hidden rounded-full bg-console-tint dark:bg-[#1e293b]">
                             <div 
-                              className="h-full rounded-full bg-gradient-to-r from-[#1a73e8] to-[#4285f4] transition-all duration-500"
+                              className="h-full rounded-full bg-gradient-to-r from-[#1a73e8] to-[#4285f4] dark:from-[#8ab4f8] dark:to-[#5a9ef8] transition-all duration-500"
                               style={{ width: `${testerProgress}%` }}
                             />
                           </div>
                         </div>
                       )}
-                      <div className="mt-4 flex items-center justify-between border-t border-console-stroke pt-4 text-sm">
+                      <div className="mt-4 flex items-center justify-between border-t border-console-stroke dark:border-[#1e293b] pt-4 text-sm">
                         <div>
-                          <p className="font-semibold text-console-ink">{getTechStack(gig)}</p>
+                          <p className="font-semibold text-console-ink dark:text-[#f1f5f9]">{getTechStack(gig)}</p>
                           <p className="text-console-muted">Created {format(new Date(getCreatedDate(gig)), 'MMM dd, yyyy')}</p>
                         </div>
-                        <div className="inline-flex items-center gap-2 rounded-full bg-[#e8f0fe] px-4 py-2 text-[#1a73e8] transition-all duration-300 group-hover:bg-[#1a73e8] group-hover:text-white">
+                        <div className="inline-flex items-center gap-2 rounded-full bg-[#e8f0fe] dark:bg-[#1e3a5f] px-4 py-2 text-[#1a73e8] dark:text-[#8ab4f8] transition-all duration-300 group-hover:bg-[#1a73e8] dark:group-hover:bg-[#4285f4] group-hover:text-white">
                           <span className="font-medium">View details</span>
                           <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                         </div>
@@ -324,20 +324,20 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {activityFeed.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-console-stroke bg-gradient-to-br from-console-tint to-white p-8 text-center">
+                <div className="rounded-2xl border border-dashed border-console-stroke dark:border-[#334155] bg-gradient-to-br from-console-tint to-white dark:from-[#0f172a] dark:to-[#1e293b] p-8 text-center">
                   <Activity className="mx-auto h-12 w-12 text-console-muted opacity-50" />
-                  <p className="mt-4 text-sm font-medium text-console-ink">No recent activity</p>
+                  <p className="mt-4 text-sm font-medium text-console-ink dark:text-[#f1f5f9]">No recent activity</p>
                   <p className="mt-1 text-xs text-console-muted">Activity will appear here as your gigs progress</p>
                 </div>
               ) : (
                 activityFeed.map((item, index) => (
                   <div
                     key={item.id}
-                    className="group flex flex-col gap-2 rounded-2xl border border-console-stroke bg-white px-4 py-3 transition-all duration-300 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
+                    className="group flex flex-col gap-2 rounded-2xl border border-console-stroke dark:border-[#1e293b] bg-white dark:bg-[#0f172a] px-4 py-3 transition-all duration-300 hover:border-[#1a73e8]/30 dark:hover:border-[#8ab4f8]/30 hover:bg-[#e8f0fe]/30 dark:hover:bg-[#1e3a5f]/30 hover:shadow-md dark:hover:shadow-[0_4px_12px_rgba(26,115,232,0.15)] sm:flex-row sm:items-center sm:justify-between"
                     style={{ animationDelay: `${index * 100}ms` }}
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">{item.title}</p>
+                      <p className="font-semibold text-console-ink dark:text-[#f1f5f9] transition-colors duration-300 group-hover:text-[#1a73e8] dark:group-hover:text-[#8ab4f8]">{item.title}</p>
                       <p className="text-sm text-console-muted">
                         {item.status} • {item.testers}
                       </p>
@@ -351,43 +351,62 @@ export default function DashboardPage() {
         </div>
 
         <div className="space-y-6">
-          <Card className="bg-white shadow-[0_18px_45px_rgba(60,64,67,0.08)]">
+          <Card className="bg-white dark:bg-[#0f172a] shadow-[0_18px_45px_rgba(60,64,67,0.08)] dark:shadow-[0_18px_45px_rgba(0,0,0,0.4)]">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-[#1a73e8]" />
-                Testing readiness
+                <BookOpen className="h-5 w-5 text-[#1a73e8] dark:text-[#8ab4f8]" />
+                How AppReady Works
               </CardTitle>
-              <CardDescription>Gate checks before launching testing cycles</CardDescription>
+              <CardDescription>Learn about our beta testing platform</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#e8f0fe] via-[#e8f0fe] to-[#d2e3fc] p-5 shadow-inner">
-                <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-[#1a73e8]/10 blur-3xl" />
-                <div className="relative">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#1a73e8]">Summary</p>
-                  <div className="mt-3 flex items-center gap-4">
-                    <div className="text-5xl font-bold text-[#174ea6]">{readiness.readyToStart}</div>
-                    <div className="text-sm font-medium text-console-ink">
-                      tracks ready to begin <br /> once approvals finish
-                    </div>
+              <div className="space-y-4 text-sm text-console-ink dark:text-[#f1f5f9]">
+                <div>
+                  <p className="font-semibold mb-2 text-base">Streamlined Beta Testing</p>
+                  <p className="text-console-muted leading-relaxed">
+                    AppReady connects you with vetted product-minded testers who provide real usage insights during structured 14-day testing cycles. 
+                    Track tester engagement, monitor app health, and gather actionable feedback to improve your product.
+                  </p>
+                </div>
+                
+                <div className="space-y-2">
+                  <p className="font-semibold mb-2 text-base">The Testing Flow</p>
+                  <ul className="space-y-2 text-console-muted">
+                    <li className="flex items-start gap-2">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#1a73e8] dark:bg-[#8ab4f8] flex-shrink-0" />
+                      <span><strong className="text-console-ink dark:text-[#f1f5f9]">Create a gig:</strong> Define your testing requirements, tech stack, and tester count</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#1a73e8] dark:bg-[#8ab4f8] flex-shrink-0" />
+                      <span><strong className="text-console-ink dark:text-[#f1f5f9]">Testers join:</strong> Vetted testers apply and you approve the best matches</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#1a73e8] dark:bg-[#8ab4f8] flex-shrink-0" />
+                      <span><strong className="text-console-ink dark:text-[#f1f5f9]">SDK integration:</strong> Testers install your app and enter claim codes to link their devices</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#1a73e8] dark:bg-[#8ab4f8] flex-shrink-0" />
+                      <span><strong className="text-console-ink dark:text-[#f1f5f9]">14-day cycle:</strong> Track daily heartbeats, usage analytics, and tester engagement</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#1a73e8] dark:bg-[#8ab4f8] flex-shrink-0" />
+                      <span><strong className="text-console-ink dark:text-[#f1f5f9]">Insights & analytics:</strong> View Play-Console style metrics, payment health, and tester streaks</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="pt-2 border-t border-console-stroke dark:border-[#1e293b]">
+                  <p className="font-semibold mb-3 text-base">Get Started</p>
+                  <div className="flex flex-col gap-2">
+                    <Button variant="secondary" asChild className="justify-start">
+                      <Link href="/sdk-integration">
+                        <Code className="mr-2 h-4 w-4" />
+                        SDK Integration Guide
+                        <ExternalLink className="ml-2 h-3 w-3" />
+                      </Link>
+                    </Button>
                   </div>
                 </div>
-              </div>
-              <div className="space-y-3">
-                <ReadinessRow
-                  title="In testing"
-                  value={`${readiness.inTesting} tracks`}
-                  description="Actively in 14-day cycle"
-                />
-                <ReadinessRow
-                  title="Pending approvals"
-                  value={`${readiness.pendingApprovals} testers`}
-                  description="Need accept decision"
-                />
-                <ReadinessRow
-                  title="Billing follow-ups"
-                  value={`${stats.pendingPayments} gigs`}
-                  description="Waiting for payment confirmation"
-                />
               </div>
             </CardContent>
           </Card>
@@ -406,12 +425,12 @@ type ReadinessRowProps = {
 
 function ReadinessRow({ title, value, description }: ReadinessRowProps) {
   return (
-    <div className="group flex flex-col gap-2 rounded-2xl border border-console-stroke bg-white px-4 py-3 transition-all duration-300 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="group flex flex-col gap-2 rounded-2xl border border-console-stroke dark:border-[#1e293b] bg-white dark:bg-[#0f172a] px-4 py-3 transition-all duration-300 hover:border-[#1a73e8]/30 dark:hover:border-[#8ab4f8]/30 hover:bg-[#e8f0fe]/30 dark:hover:bg-[#1e3a5f]/30 hover:shadow-sm dark:hover:shadow-[0_4px_12px_rgba(26,115,232,0.15)] sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <p className="font-semibold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">{title}</p>
+        <p className="font-semibold text-console-ink dark:text-[#f1f5f9] transition-colors duration-300 group-hover:text-[#1a73e8] dark:group-hover:text-[#8ab4f8]">{title}</p>
         <p className="text-sm text-console-muted">{description}</p>
       </div>
-      <span className="text-sm font-bold text-[#174ea6] transition-transform duration-300 group-hover:scale-105">{value}</span>
+      <span className="text-sm font-bold text-[#174ea6] dark:text-[#8ab4f8] transition-transform duration-300 group-hover:scale-105">{value}</span>
     </div>
   );
 }

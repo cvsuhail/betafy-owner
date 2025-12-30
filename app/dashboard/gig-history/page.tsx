@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Activity, Clock, History, ShieldCheck, Users } from 'lucide-react';
 
 import { ConsoleShell } from '@/components/layout/console-shell';
@@ -125,11 +126,14 @@ export default function GigHistoryPage() {
                     const testerProgress = getRequiredTesters(gig) > 0 
                       ? (getCurrentTesters(gig) / getRequiredTesters(gig)) * 100 
                       : 0;
+                    // Use document ID first (most reliable), then fallback to gigId field
+                    const gigIdForLink = gig.id || gig.gigId || gig.firestoreId;
 
                     return (
-                      <div
+                      <Link
                         key={gig.id || gig.firestoreId}
-                        className="group grid gap-4 bg-white px-5 py-5 transition-all duration-300 hover:bg-[#e8f0fe]/30 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.2fr)]"
+                        href={`/gigs/${gigIdForLink}`}
+                        className="group grid gap-4 bg-white px-5 py-5 transition-all duration-300 hover:bg-[#e8f0fe]/30 cursor-pointer sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.2fr)]"
                         style={{ animationDelay: `${index * 50}ms` }}
                       >
                         <div className="space-y-2">
@@ -194,7 +198,7 @@ export default function GigHistoryPage() {
                             )}
                           </span>
                         </div>
-                      </div>
+                      </Link>
                     );
                   })}
               </div>

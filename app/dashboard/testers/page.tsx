@@ -150,17 +150,17 @@ export default function TestersPage() {
         </div>
 
         {rankedTesters.length === 0 ? (
-          <Card className="rounded-3xl border border-dashed border-console-stroke bg-white p-8 text-center">
-            <p className="text-base font-semibold text-console-ink">No testers yet</p>
+          <Card className="rounded-3xl border border-dashed border-console-stroke dark:border-[#334155] bg-white dark:bg-[#0f172a] p-8 text-center">
+            <p className="text-base font-semibold text-console-ink dark:text-[#f1f5f9]">No testers yet</p>
             <p className="mt-1 text-sm text-console-muted">
               As soon as testers join your gigs, they will appear here with reliability and cheating
               insights.
             </p>
           </Card>
         ) : (
-          <Card className="rounded-3xl border border-console-stroke bg-white shadow-[0_18px_45px_rgba(60,64,67,0.08)]">
-            <CardHeader className="border-b border-console-stroke/70 pb-4">
-              <CardTitle className="text-base font-semibold text-console-ink">Tester table</CardTitle>
+          <Card className="rounded-3xl border border-console-stroke dark:border-[#1e293b] bg-white dark:bg-[#0f172a] shadow-[0_18px_45px_rgba(60,64,67,0.08)] dark:shadow-[0_18px_45px_rgba(0,0,0,0.4)]">
+            <CardHeader className="border-b border-console-stroke/70 dark:border-[#1e293b]/70 pb-4">
+              <CardTitle className="text-base font-semibold text-console-ink dark:text-[#f1f5f9]">Tester table</CardTitle>
               <CardDescription>Sorted by rating, then completion.</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
@@ -170,31 +170,31 @@ export default function TestersPage() {
                 <span>Usage & progress</span>
                 <span>Cheating signals</span>
               </div>
-              <div className="divide-y divide-console-stroke/50">
+              <div className="divide-y divide-console-stroke/50 dark:divide-[#1e293b]/50">
                 {rankedTesters.map((tester, index) => (
                   <div
                     key={tester.testerId}
-                    className="group grid gap-4 bg-white px-4 py-5 transition-all duration-300 hover:bg-[#e8f0fe]/30 md:grid-cols-[80px_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] md:px-5"
+                    className="group grid gap-4 bg-white dark:bg-[#0f172a] px-4 py-5 transition-all duration-300 hover:bg-[#e8f0fe]/30 dark:hover:bg-[#1e3a5f]/30 md:grid-cols-[80px_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] md:px-5"
                     style={{ animationDelay: `${index * 50}ms` }}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#e8f0fe] to-[#d2e3fc] text-sm font-bold text-[#1a73e8] shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
+                      <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#e8f0fe] to-[#d2e3fc] dark:from-[#1e3a5f] dark:to-[#1e4a7e] text-sm font-bold text-[#1a73e8] dark:text-[#8ab4f8] shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
                         #{(tester as any).rank}
-                        <div className="absolute inset-0 rounded-full bg-[#1a73e8]/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                        <div className="absolute inset-0 rounded-full bg-[#1a73e8]/10 dark:bg-[#8ab4f8]/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                       </div>
                       <div className="hidden text-xs text-console-muted md:block">
-                        <p className="font-semibold text-console-ink">Rank</p>
+                        <p className="font-semibold text-console-ink dark:text-[#f1f5f9]">Rank</p>
                         <p>Across all gigs</p>
                       </div>
                     </div>
 
                     <div className="space-y-2 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-console-ink transition-colors duration-300 group-hover:text-[#1a73e8]">
+                        <span className="font-bold text-console-ink dark:text-[#f1f5f9] transition-colors duration-300 group-hover:text-[#1a73e8] dark:group-hover:text-[#8ab4f8]">
                           {tester.testerDetails?.name || tester.testerId}
                         </span>
                         {typeof tester.testerDetails?.rating === 'number' && (
-                          <Badge variant="secondary" className="gap-1 rounded-full bg-amber-50 border-amber-200 text-amber-700 transition-transform duration-300 group-hover:scale-105">
+                          <Badge variant="secondary" className="gap-1 rounded-full bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-700 text-amber-700 dark:text-amber-300 transition-transform duration-300 group-hover:scale-105">
                             <Star className="h-3 w-3 fill-amber-500" />
                             {tester.testerDetails.rating.toFixed(1)}
                           </Badge>
@@ -205,13 +205,13 @@ export default function TestersPage() {
                       </p>
                       <div className="flex flex-wrap items-center gap-2 text-[11px] text-console-muted">
                         {tester.geoLocation?.city || tester.geoLocation?.country ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-console-tint px-2 py-1">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-console-tint dark:bg-[#1e293b] px-2 py-1">
                             <MapPin className="h-3 w-3" />
                             {tester.geoLocation?.city && `${tester.geoLocation.city},`}{' '}
                             {tester.geoLocation?.country}
                           </span>
                         ) : null}
-                        <span className="inline-flex items-center gap-1 rounded-full bg-console-tint px-2 py-1">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-console-tint dark:bg-[#1e293b] px-2 py-1">
                           <Smartphone className="h-3 w-3" />
                           {tester.status ?? 'active'}
                         </span>
@@ -220,23 +220,23 @@ export default function TestersPage() {
 
                     <div className="space-y-2 text-xs text-console-muted">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="rounded-full bg-[#e8f0fe] px-3 py-1.5 font-medium">
+                        <span className="rounded-full bg-[#e8f0fe] dark:bg-[#1e3a5f] px-3 py-1.5 font-medium">
                           Streak{' '}
-                          <span className="font-bold text-[#1a73e8]">
+                          <span className="font-bold text-[#1a73e8] dark:text-[#8ab4f8]">
                             {tester.continuousDays ?? 0} days
                           </span>
                         </span>
                         {typeof tester.missedDays === 'number' && tester.missedDays > 0 && (
-                          <Badge variant="outline" className="gap-1 rounded-full border-amber-300 bg-amber-50 text-amber-700 transition-transform duration-300 group-hover:scale-105">
+                          <Badge variant="outline" className="gap-1 rounded-full border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 transition-transform duration-300 group-hover:scale-105">
                             <AlertTriangle className="h-3 w-3" />
                             {tester.missedDays} missed
                           </Badge>
                         )}
                       </div>
-                      <div className="rounded-full bg-console-tint px-3 py-1.5">
+                      <div className="rounded-full bg-console-tint dark:bg-[#1e293b] px-3 py-1.5">
                         <p className="font-medium">
                           Completion{' '}
-                          <span className="font-bold text-console-ink">
+                          <span className="font-bold text-console-ink dark:text-[#f1f5f9]">
                             {((tester.testCompletion ?? 0) * 100).toFixed(0)}%
                           </span>
                         </p>
@@ -289,16 +289,16 @@ function SummaryPill({ icon: Icon, label, primary, secondary, tone = 'default' }
       : 'bg-[#1a73e8]';
 
   return (
-    <div className={`group relative overflow-hidden flex items-center gap-4 rounded-3xl border-2 p-5 shadow-[0_10px_28px_rgba(60,64,67,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_15px_40px_rgba(60,64,67,0.12)] ${toneClass}`}>
+    <div className={`group relative overflow-hidden flex items-center gap-4 rounded-3xl border-2 p-5 shadow-[0_10px_28px_rgba(60,64,67,0.08)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_15px_40px_rgba(60,64,67,0.12)] dark:hover:shadow-[0_15px_40px_rgba(0,0,0,0.5)] ${toneClass}`}>
       <div className="absolute right-0 top-0 h-20 w-20 rounded-full opacity-20 blur-2xl" style={{ backgroundColor: iconBgClass }} />
-      <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
-        <Icon className={`h-6 w-6 ${tone === 'alert' ? 'text-red-600' : tone === 'ok' ? 'text-emerald-600' : 'text-[#1a73e8]'}`} />
+      <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white dark:bg-[#0f172a] shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
+        <Icon className={`h-6 w-6 ${tone === 'alert' ? 'text-red-600 dark:text-red-400' : tone === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-[#1a73e8] dark:text-[#8ab4f8]'}`} />
       </div>
       <div className="relative min-w-0 flex-1">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-console-muted">
           {label}
         </p>
-        <p className="mt-1 truncate text-xl font-bold text-console-ink transition-transform duration-300 group-hover:scale-105">{primary}</p>
+        <p className="mt-1 truncate text-xl font-bold text-console-ink dark:text-[#f1f5f9] transition-transform duration-300 group-hover:scale-105">{primary}</p>
         <p className="truncate text-xs font-medium text-console-muted">{secondary}</p>
       </div>
     </div>
@@ -313,7 +313,7 @@ function hasAnyFlag(flags?: CheatingFlags): boolean {
 function renderCheatingFlags(flags?: CheatingFlags) {
   if (!flags || !hasAnyFlag(flags)) {
     return (
-      <div className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-50 to-emerald-100 border border-emerald-200 px-3 py-1.5 text-[11px] font-semibold text-emerald-800 shadow-sm">
+      <div className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-50 to-emerald-100 dark:from-emerald-900/30 dark:to-emerald-800/30 border border-emerald-200 dark:border-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 shadow-sm">
         <Shield className="h-3.5 w-3.5" />
         No suspicious behaviour detected
       </div>
@@ -327,7 +327,7 @@ function renderCheatingFlags(flags?: CheatingFlags) {
       {activeFlags.map(([key]) => (
         <div
           key={key}
-          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-red-50 to-red-100 border border-red-200 px-3 py-1.5 text-[11px] font-semibold text-red-800 shadow-sm transition-transform duration-300 hover:scale-105"
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/30 dark:to-red-800/30 border border-red-200 dark:border-red-700 px-3 py-1.5 text-[11px] font-semibold text-red-800 dark:text-red-300 shadow-sm transition-transform duration-300 hover:scale-105"
         >
           <Flag className="h-3.5 w-3.5" />
           {formatFlagLabel(key)}

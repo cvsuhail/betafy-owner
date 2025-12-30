@@ -118,11 +118,15 @@ export default function GigDetailPage() {
   useEffect(() => {
     const load = async () => {
       try {
+        console.log('Loading gig detail for ID:', gigId);
         const foundGig = await getGigById(gigId);
         if (!foundGig) {
+          console.error('Gig not found for ID:', gigId);
+          alert(`Gig not found: ${gigId}. Redirecting to dashboard...`);
           router.push('/dashboard');
           return;
         }
+        console.log('Gig loaded successfully:', foundGig.id, foundGig.gigName || foundGig.gigId);
         setGig(foundGig);
         setInvitationLink(foundGig.invitationLink || '');
         
@@ -648,9 +652,9 @@ export default function GigDetailPage() {
 
         <div className="grid gap-6 xl:grid-cols-[2fr,1fr]">
           <div className="space-y-6">
-            <div className="rounded-3xl border-2 border-console-stroke bg-white p-6 shadow-[0_25px_65px_rgba(60,64,67,0.08)]">
+            <div className="rounded-3xl border-2 border-console-stroke dark:border-[#1e293b] bg-white dark:bg-[#0f172a] p-6 shadow-[0_25px_65px_rgba(60,64,67,0.08)] dark:shadow-[0_25px_65px_rgba(0,0,0,0.4)]">
               <Tabs defaultValue="testers" className="w-full">
-                <TabsList className="grid grid-cols-3 rounded-full bg-console-tint p-1.5 shadow-inner">
+                <TabsList className="grid grid-cols-3 rounded-full bg-console-tint dark:bg-[#1e293b] p-1.5 shadow-inner">
                   <TabsTrigger value="testers" className="rounded-full text-sm font-semibold transition-all duration-300 data-[state=active]:bg-[#1a73e8] data-[state=active]:text-white data-[state=active]:shadow-md">
                     Testers
                   </TabsTrigger>
@@ -666,12 +670,12 @@ export default function GigDetailPage() {
                   <TabsContent value="testers" className="space-y-4">
                     {/* Summary Cards */}
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <Card className="border-2 border-console-stroke bg-gradient-to-br from-white to-[#e8f0fe]/20 shadow-sm">
+                      <Card className="border-2 border-console-stroke dark:border-[#1e293b] bg-gradient-to-br from-white to-[#e8f0fe]/20 dark:from-[#0f172a] dark:to-[#1e3a5f]/20 shadow-sm">
                         <CardContent className="p-6">
                           <div className="flex items-center justify-between">
                             <div>
                               <p className="text-sm font-semibold text-console-muted uppercase tracking-wide">Joined Testers</p>
-                              <p className="mt-2 text-3xl font-bold text-[#1a73e8]">
+                              <p className="mt-2 text-3xl font-bold text-[#1a73e8] dark:text-[#8ab4f8]">
                                 {currentTesters}
                                 <span className="ml-2 text-lg font-normal text-console-muted">/ {requiredTesters || '—'}</span>
                               </p>
@@ -681,8 +685,8 @@ export default function GigDetailPage() {
                                   : 'No limit set'}
                               </p>
                             </div>
-                            <div className="rounded-full bg-[#e8f0fe] p-4">
-                              <Users className="h-8 w-8 text-[#1a73e8]" />
+                            <div className="rounded-full bg-[#e8f0fe] dark:bg-[#1e3a5f] p-4">
+                              <Users className="h-8 w-8 text-[#1a73e8] dark:text-[#8ab4f8]" />
                             </div>
                           </div>
                           <div className="mt-4">
@@ -691,12 +695,12 @@ export default function GigDetailPage() {
                         </CardContent>
                       </Card>
 
-                      <Card className="border-2 border-console-stroke bg-gradient-to-br from-white to-emerald-50/20 shadow-sm">
+                      <Card className="border-2 border-console-stroke dark:border-[#1e293b] bg-gradient-to-br from-white to-emerald-50/20 dark:from-[#0f172a] dark:to-emerald-950/20 shadow-sm">
                         <CardContent className="p-6">
                           <div className="flex items-center justify-between">
                             <div>
                               <p className="text-sm font-semibold text-console-muted uppercase tracking-wide">App Opened</p>
-                              <p className="mt-2 text-3xl font-bold text-emerald-600">
+                              <p className="mt-2 text-3xl font-bold text-emerald-600 dark:text-emerald-400">
                                 {openedTestersCount}
                                 <span className="ml-2 text-lg font-normal text-console-muted">/ {testers.length || 0}</span>
                               </p>
@@ -708,8 +712,8 @@ export default function GigDetailPage() {
                                   : 'No testers yet'}
                               </p>
                             </div>
-                            <div className="rounded-full bg-emerald-100 p-4">
-                              <Smartphone className="h-8 w-8 text-emerald-600" />
+                            <div className="rounded-full bg-emerald-100 dark:bg-emerald-900/30 p-4">
+                              <Smartphone className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
                             </div>
                           </div>
                           {testers.length > 0 && (
@@ -753,7 +757,7 @@ export default function GigDetailPage() {
                               return (
                               <div
                                 key={testerKey}
-                                className="group flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-console-stroke bg-white p-5 shadow-sm transition-all duration-300 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-md"
+                                className="group flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-console-stroke dark:border-[#1e293b] bg-white dark:bg-[#0f172a] p-5 shadow-sm transition-all duration-300 hover:border-[#1a73e8]/30 dark:hover:border-[#8ab4f8]/30 hover:bg-[#e8f0fe]/30 dark:hover:bg-[#1e3a5f]/30 hover:shadow-md"
                                 style={{ animationDelay: `${index * 50}ms` }}
                               >
                                 <div className="flex-1">
@@ -1248,11 +1252,11 @@ export default function GigDetailPage() {
 
 function SummaryMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border-2 border-console-stroke bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#1a73e8]/30 hover:bg-[#e8f0fe]/30 hover:shadow-md">
-      <div className="absolute inset-0 bg-gradient-to-br from-[#e8f0fe]/0 to-[#e8f0fe]/20 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+    <div className="group relative overflow-hidden rounded-2xl border-2 border-console-stroke dark:border-[#1e293b] bg-white dark:bg-[#0f172a] p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#1a73e8]/30 dark:hover:border-[#8ab4f8]/30 hover:bg-[#e8f0fe]/30 dark:hover:bg-[#1e3a5f]/30 hover:shadow-md">
+      <div className="absolute inset-0 bg-gradient-to-br from-[#e8f0fe]/0 to-[#e8f0fe]/20 dark:from-[#1e3a5f]/0 dark:to-[#1e3a5f]/20 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
       <div className="relative">
         <p className="text-xs font-bold uppercase tracking-wide text-console-muted">{label}</p>
-        <p className="mt-3 text-2xl font-bold text-console-ink transition-transform duration-300 group-hover:scale-105">{value}</p>
+        <p className="mt-3 text-2xl font-bold text-console-ink dark:text-[#f1f5f9] transition-transform duration-300 group-hover:scale-105">{value}</p>
       </div>
     </div>
   );
@@ -1261,8 +1265,8 @@ function SummaryMetric({ label, value }: { label: string; value: string }) {
 function ActionNotice({ tone, message }: { tone: 'warning' | 'info'; message: string }) {
   const styles =
     tone === 'warning'
-      ? 'bg-[#fef7e0] border-[#fdd663] text-[#b06c00]'
-      : 'bg-console-tint border-console-stroke text-console-muted';
+      ? 'bg-[#fef7e0] dark:bg-amber-900/30 border-[#fdd663] dark:border-amber-700 text-[#b06c00] dark:text-amber-300'
+      : 'bg-console-tint dark:bg-[#1e293b] border-console-stroke dark:border-[#1e293b] text-console-muted';
 
   return (
     <div className={`rounded-2xl border px-4 py-3 text-sm ${styles}`}>

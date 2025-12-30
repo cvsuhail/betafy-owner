@@ -1,4 +1,4 @@
-# Betafy Owner - Gig Management Platform
+# AppReady Owner - Gig Management Platform
 
 A modern frontend application for app owners to manage their testing gigs. Built with Next.js 14, TypeScript, and Shadcn UI.
 

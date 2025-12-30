@@ -67,9 +67,9 @@ export function subscribeToAuthChanges(callback: (user: User | null) => void) {
       await saveUserToFirestore(user);
       
       const token = await user.getIdToken(true);
-      Cookies.set('betafyAuth', token, { sameSite: 'strict', secure: window.location.protocol === 'https:' });
+      Cookies.set('appreadyAuth', token, { sameSite: 'strict', secure: window.location.protocol === 'https:' });
     } else {
-      Cookies.remove('betafyAuth');
+      Cookies.remove('appreadyAuth');
     }
     callback(user);
   });

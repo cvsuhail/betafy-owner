@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Bell, HelpCircle, Menu, Settings, SunMedium, MoonStar, ChevronRight, LayoutDashboard, CreditCard, History, Users, LogOut, Code } from 'lucide-react';
+import { Bell, HelpCircle, Menu, Settings, SunMedium, MoonStar, ChevronRight, LayoutDashboard, CreditCard, History, Users, LogOut, BookOpen, Rocket, Sparkles, Code, Gift, Info, ExternalLink, PlayCircle, CheckCircle2 } from 'lucide-react';
 import { CSSProperties, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -31,13 +31,11 @@ const isPanelOption = (value: string | null): value is PanelType =>
 
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
-    title: 'Overview',
+    title: 'Get Started',
     items: [
       {
         label: 'Dashboard',
         href: '/dashboard',
-        description: 'Quality summary',
-        meta: 'Live QA signals · 12 active gigs',
         icon: LayoutDashboard,
       },
     ],
@@ -46,24 +44,18 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: 'Lifecycle',
     items: [
       {
-        label: 'Gig history',
+        label: 'Gigs',
         href: '/dashboard/gig-history',
-        description: 'All past and active gigs',
-        meta: 'Status, progress & compliance notes',
         icon: History,
       },
       {
-        label: 'Payment history',
+        label: 'Payments',
         href: '/dashboard/payment-history',
-        description: 'Owner payouts & refunds',
-        meta: 'Per-gig amounts, status & dates',
         icon: CreditCard,
       },
       {
         label: 'Testers',
         href: '/dashboard/testers',
-        description: 'Ranking & behaviour signals',
-        meta: 'Usage streaks, ratings & cheating flags',
         icon: Users,
       },
     ],
@@ -72,11 +64,24 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: 'Documentation',
     items: [
       {
+        label: 'Introduction',
+        href: '/introduction',
+        icon: Info,
+      },
+      {
+        label: 'How It Works',
+        href: '/how-it-works',
+        icon: PlayCircle,
+      },
+      {
         label: 'SDK Integration',
         href: '/sdk-integration',
-        description: 'Complete integration guide',
-        meta: 'Firebase setup · Code examples · UI components',
         icon: Code,
+      },
+      {
+        label: 'What You Get',
+        href: '/what-you-get',
+        icon: Gift,
       },
     ],
   },
@@ -400,7 +405,7 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
           Betafy
         </div>
       </div>
-      <div className="relative z-10">
+      <div className="relative z-10 flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-console-stroke bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
         <div className="flex flex-wrap items-center gap-4 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -529,12 +534,7 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
                       ))}
                     </ul>
                     <div className="flex flex-wrap gap-3">
-                      <Button onClick={closePanel} asChild>
-                        <Link href="/sdk-integration">
-                          <Code className="mr-2 h-4 w-4" />
-                          SDK Integration Guide
-                        </Link>
-                      </Button>
+                      <Button onClick={closePanel}>Launch quick tour</Button>
                       <Button variant="ghost" onClick={closePanel} className="text-[#7c3aed]">
                         Talk to Betafy crew
                       </Button>
@@ -562,7 +562,7 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
                         <p className="text-xs text-console-muted mt-1">You&apos;re all caught up!</p>
                       </div>
                     ) : (
-                      <div className="space-y-3 max-h-[500px] overflow-y-auto">
+                      <div className="space-y-3 max-h-[500px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                         {notifications.map(notification => {
                           const isUnread = !notification.read;
                           return (
@@ -722,14 +722,31 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
         </div>
       </nav>
 
-      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-8 lg:px-8">
-        <aside className="lg:sticky lg:top-24 lg:self-start hidden h-full max-h-[calc(100vh-6rem)] w-full shrink-0 flex-col gap-6 overflow-y-auto rounded-3xl border border-console-stroke bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:flex lg:w-64">
-          {NAV_GROUPS.map(group => (
-            <NavGroup key={group.title} group={group} currentPath={currentPath} />
-          ))}
+      <div className="flex-1">
+      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 py-6 sm:px-6 lg:h-[calc(100vh-4.25rem)] lg:overflow-hidden lg:flex-row lg:gap-8 lg:px-8">
+        <aside className="lg:sticky lg:top-[4.25rem] lg:self-start hidden h-full max-h-[calc(100vh-4.25rem)] w-full shrink-0 flex-col gap-4 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] rounded-3xl border border-console-stroke bg-gradient-to-br from-white via-white to-slate-50/50 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.08)] backdrop-blur-sm dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 dark:border-slate-800 lg:flex lg:w-64">
+          <div className="space-y-5 flex-1">
+            {NAV_GROUPS.map((group, groupIndex) => (
+              <NavGroup key={group.title} group={group} currentPath={currentPath} isFirst={groupIndex === 0} />
+            ))}
+          </div>
+          <div className="pt-4 border-t border-console-stroke dark:border-slate-700">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full group relative block overflow-hidden rounded-xl border border-red-200 dark:border-red-800 bg-white/80 dark:bg-slate-800/50 p-3 text-sm transition-all duration-200 hover:border-red-300 dark:hover:border-red-700 hover:bg-red-50 dark:hover:bg-red-950/20 hover:shadow-md"
+            >
+              <div className="relative flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 transition-all duration-200 group-hover:bg-red-100 dark:group-hover:bg-red-900/40">
+                  <LogOut className="h-4 w-4" />
+                </div>
+                <span className="font-semibold text-sm text-red-600 dark:text-red-400">Logout</span>
+              </div>
+            </button>
+          </div>
         </aside>
 
-        <main className="flex-1 space-y-6">
+        <main className="flex-1 space-y-6 lg:h-full lg:overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] lg:pr-1">
           {actions && (
             <div className="flex flex-wrap items-center gap-3 rounded-3xl border border-console-stroke bg-white px-6 py-4 shadow-[0_18px_45px_rgba(60,64,67,0.08)] dark:border-slate-800 dark:bg-slate-900">
               <div>
@@ -742,6 +759,7 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
           {children}
         </main>
       </div>
+      </div>
 
         {mobileNavOpen && (
           <div
@@ -752,7 +770,7 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
           >
             <div className="flex-1 bg-black/30 backdrop-blur-sm" />
             <div
-              className="flex h-full w-[min(80vw,320px)] flex-col gap-6 overflow-y-auto border-l border-console-stroke bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+              className="flex h-full w-[min(80vw,320px)] flex-col gap-6 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] border-l border-console-stroke bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
               onClick={event => event.stopPropagation()}
             >
               <div className="flex items-center justify-between">
@@ -769,9 +787,28 @@ function ConsoleShellContent({ children, title, subtitle, actions, activePath }:
                   <ChevronRight className="h-4 w-4 rotate-180" />
                 </button>
               </div>
-              {NAV_GROUPS.map(group => (
-                <NavGroup key={group.title} group={group} currentPath={currentPath} onNavigate={() => setMobileNavOpen(false)} />
-              ))}
+              <div className="space-y-5 flex-1">
+                {NAV_GROUPS.map(group => (
+                  <NavGroup key={group.title} group={group} currentPath={currentPath} onNavigate={() => setMobileNavOpen(false)} />
+                ))}
+              </div>
+              <div className="pt-4 border-t border-console-stroke dark:border-slate-700">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    handleLogout();
+                  }}
+                  className="w-full group relative block overflow-hidden rounded-xl border border-red-200 dark:border-red-800 bg-white/80 dark:bg-slate-800/50 p-3 text-sm transition-all duration-200 hover:border-red-300 dark:hover:border-red-700 hover:bg-red-50 dark:hover:bg-red-950/20 hover:shadow-md"
+                >
+                  <div className="relative flex items-center gap-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 transition-all duration-200 group-hover:bg-red-100 dark:group-hover:bg-red-900/40">
+                      <LogOut className="h-4 w-4" />
+                    </div>
+                    <span className="font-semibold text-sm text-red-600 dark:text-red-400">Logout</span>
+                  </div>
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -784,15 +821,16 @@ type NavGroupProps = {
   group: (typeof NAV_GROUPS)[number];
   currentPath?: string | null;
   onNavigate?: () => void;
+  isFirst?: boolean;
 };
 
-function NavGroup({ group, currentPath, onNavigate }: NavGroupProps) {
+function NavGroup({ group, currentPath, onNavigate, isFirst }: NavGroupProps) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-console-muted">
+      <p className="text-xs font-bold uppercase tracking-[0.25em] text-console-muted dark:text-slate-400 mb-2.5">
         {group.title}
       </p>
-      <div className="mt-3 space-y-1.5">
+      <div className="space-y-1.5">
         {group.items.map(item => {
           const baseHref = item.href.split('?')[0];
           const isRootDashboard = baseHref === '/dashboard';
@@ -800,52 +838,46 @@ function NavGroup({ group, currentPath, onNavigate }: NavGroupProps) {
             ? currentPath === baseHref
             : currentPath?.startsWith(baseHref);
           const Icon = item.icon;
+          const isExternal = item.href.startsWith('http');
+          
           return (
             <Link
               key={item.label}
               href={item.href}
               onClick={onNavigate}
+              target={isExternal ? '_blank' : undefined}
+              rel={isExternal ? 'noopener noreferrer' : undefined}
               className={cn(
-                'group relative block overflow-hidden rounded-2xl border p-3 text-sm transition-all',
+                'group relative block overflow-hidden rounded-xl border p-3 text-sm transition-all duration-200',
                 isActive
-                  ? 'border-[rgba(26,115,232,0.35)] bg-[rgba(26,115,232,0.08)] text-[#1a73e8] shadow-[0_18px_45px_rgba(26,115,232,0.16)]'
-                  : 'border-transparent bg-white/60 text-console-muted shadow-[0_10px_30px_rgba(148,163,184,0.12)] hover:border-console-stroke/70 hover:bg-console-tint'
+                  ? 'border-[rgba(26,115,232,0.4)] bg-gradient-to-br from-[rgba(26,115,232,0.12)] to-[rgba(26,115,232,0.06)] text-[#1a73e8] shadow-[0_8px_24px_rgba(26,115,232,0.2)]'
+                  : 'border-console-stroke/50 bg-white/80 text-console-muted shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:border-[rgba(26,115,232,0.3)] hover:bg-gradient-to-br hover:from-white hover:to-slate-50/80 hover:shadow-[0_4px_12px_rgba(26,115,232,0.12)] dark:bg-slate-800/50 dark:border-slate-700 dark:hover:bg-slate-800/80'
               )}
             >
-              <div className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[rgba(26,115,232,0.08)] via-transparent to-[rgba(124,58,237,0.05)]" />
-              </div>
-              <div className="relative flex items-start gap-3">
+              <div className="relative flex items-center gap-3">
                 {Icon && (
                   <div
                     className={cn(
-                      'mt-0.5 flex h-8 w-8 items-center justify-center rounded-2xl border text-xs transition-colors',
+                      'flex h-8 w-8 items-center justify-center rounded-lg border transition-all duration-200 flex-shrink-0',
                       isActive
-                        ? 'border-[rgba(26,115,232,0.4)] bg-[#1a73e8]/10 text-[#1a73e8]'
-                        : 'border-console-stroke/70 bg-console-tint text-console-muted group-hover:border-[rgba(26,115,232,0.4)] group-hover:text-[#1a73e8]'
+                        ? 'border-[rgba(26,115,232,0.5)] bg-gradient-to-br from-[#1a73e8] to-[#7c3aed] text-white shadow-md'
+                        : 'border-console-stroke/60 bg-gradient-to-br from-slate-50 to-white text-console-muted group-hover:border-[rgba(26,115,232,0.4)] group-hover:bg-gradient-to-br group-hover:from-[#1a73e8]/10 group-hover:to-[#7c3aed]/5 group-hover:text-[#1a73e8] dark:bg-slate-700/50 dark:border-slate-600'
                     )}
                   >
                     <Icon className="h-4 w-4" />
                   </div>
                 )}
-                <div className="space-y-0.5">
-                  <p
-                    className={cn(
-                      'font-medium',
-                      isActive ? 'text-[#1a73e8]' : 'text-console-ink'
-                    )}
-                  >
-                    {item.label}
-                  </p>
-                  {item.description && (
-                    <p className="text-xs text-console-muted">{item.description}</p>
+                <p
+                  className={cn(
+                    'font-semibold text-sm',
+                    isActive ? 'text-[#1a73e8] dark:text-blue-400' : 'text-console-ink dark:text-slate-200'
                   )}
-                  {item.meta && (
-                    <p className="text-[11px] font-medium text-[#1a73e8]">
-                      {item.meta}
-                    </p>
-                  )}
-                </div>
+                >
+                  {item.label}
+                </p>
+                {isExternal && (
+                  <ExternalLink className="h-3.5 w-3.5 text-console-muted flex-shrink-0 ml-auto" />
+                )}
               </div>
             </Link>
           );
